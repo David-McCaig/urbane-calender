@@ -16,12 +16,17 @@ export async function GET(request: NextRequest) {
   if (token_hash && type) {
     const supabase = await createClient();
 
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       type,
       token_hash,
     });
     if (!error) {
-      // redirect user to specified redirect URL or root of app
+      const inviteToken = data.user?.user_metadata?.pending_invite_token;
+      if (typeof inviteToken === "string" && inviteToken) {
+        redirect(
+          `/auth/accept-invitation?token=${encodeURIComponent(inviteToken)}`,
+        );
+      }
       redirect(next);
     } else {
       // redirect the user to an error page with some instructions
