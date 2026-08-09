@@ -9,18 +9,18 @@ This project is multi-tenant: each shop's data must be isolated from every other
    ↓
 2. Encoded in the user's JWT (access token)
    ↓
-3. PostgreSQL reads it via auth.jwt() → get_user_shop_id()
+3. PostgreSQL reads it via auth.jwt() → private.get_user_shop_id()
    ↓
-4. Every RLS policy filters by shop_id = get_user_shop_id()
+4. Every RLS policy filters by shop_id = private.get_user_shop_id()
    ↓
 5. User only sees data from their active shop
 ```
 
 ## The PG helper functions
 
-Two `SECURITY DEFINER` functions in `supabase/migrations/00000000000001_schema.sql` power all RLS checks:
+Two `SECURITY DEFINER` functions in the unexposed `private` schema power all RLS checks:
 
-### `get_user_shop_id()` — returns the active shop UUID
+### `private.get_user_shop_id()` — returns the active shop UUID
 
 Priority order (lines 151-186 of the schema migration):
 
@@ -29,9 +29,9 @@ Priority order (lines 151-186 of the schema migration):
 3. `app_metadata.shop_id` — legacy fallback
 4. First membership row (ordered by `created_at`) — database fallback for users who somehow lack metadata
 
-This function is `SECURITY DEFINER` so it can read `auth.jwt()` regardless of the caller's permissions.
+This function is `SECURITY DEFINER` so it can read memberships without recursive RLS. Keeping it in `private` prevents direct Data API access.
 
-### `get_user_shop_role()` — returns the user's role in the active shop
+### `private.get_user_shop_role()` — returns the user's role in the active shop
 
 Reads `user_shop_memberships.role` for the current user + active shop combination. Used in RLS policies that restrict writes to owners/managers.
 
@@ -62,7 +62,7 @@ export async function resolveActiveShop(): Promise<string | null> {
 
 This is called by every server page (`protected/page.tsx`, `onboarding/page.tsx`, `protected/members/page.tsx`) to determine which shop to render.
 
-## Rule: Every new table must have `shop_id` and filter by `get_user_shop_id()`
+## Rule: Every new table must have `shop_id` and filter by `private.get_user_shop_id()`
 
 When adding a new table that contains shop-scoped data:
 
@@ -79,11 +79,11 @@ ALTER TABLE new_table ENABLE ROW LEVEL SECURITY;
 
 -- 3. SELECT policy filters by active shop
 CREATE POLICY "Users can view their shop's data" ON new_table
-  FOR SELECT USING (shop_id = get_user_shop_id());
+  FOR SELECT USING (shop_id = private.get_user_shop_id());
 
 -- 4. INSERT policy checks shop matches
 CREATE POLICY "Users can insert for their shop" ON new_table
-  FOR INSERT WITH CHECK (shop_id = get_user_shop_id());
+  FOR INSERT WITH CHECK (shop_id = private.get_user_shop_id());
 
 -- 5. Add to the realtime publication if needed
 ALTER PUBLICATION supabase_realtime ADD TABLE new_table;
@@ -124,7 +124,7 @@ Both `revalidatePath()` and `router.refresh()` are needed because:
 The active shop ID lives in `auth.users.user_metadata` — not in a database table. This is deliberate:
 
 - **JWT accessibility**: RLS policies can read `auth.jwt()` without a database query
-- **Performance**: `get_user_shop_id()` reads from the JWT directly (sub-millisecond), falling back to a DB query only if metadata is missing
+- **Performance**: `private.get_user_shop_id()` reads from the JWT directly (sub-millisecond), falling back to a DB query only if metadata is missing
 - **Consistency**: The same value powers both RLS (via JWT) and the app (via `resolveActiveShop()`)
 
 When setting the active shop, always update both:
@@ -133,7 +133,7 @@ When setting the active shop, always update both:
 
 ## Role checks
 
-The `get_user_shop_role()` PG function is used in RLS policies to gate write operations:
+The `private.get_user_shop_role()` PG function is used in RLS policies to gate write operations:
 
 - **Owner only**: UPDATE/DELETE on `shops`, `user_shop_memberships`, `invitations`
 - **Owner/Manager**: INSERT/UPDATE/DELETE on `mechanics`, UPDATE/DELETE on `jobs`
