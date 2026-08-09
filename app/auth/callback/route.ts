@@ -81,6 +81,22 @@ export async function GET(request: NextRequest) {
     return errorResponse;
   }
 
+  const { data: membership } = await supabase
+    .from("user_shop_memberships")
+    .select("shop_id")
+    .eq("user_id", user.id)
+    .eq("shop_id", shopId)
+    .maybeSingle();
+
+  if (!membership) {
+    console.error("[Lightspeed Callback] User is not a member of shop");
+    const errorResponse = NextResponse.redirect(
+      new URL("/protected?error=lightspeed_unauthorized_shop", baseUrl),
+    );
+    clearOAuthCookies(errorResponse);
+    return errorResponse;
+  }
+
   // 4. Resolve account ID — prefer realm_id from query params, fall back to API call
   let accountId = realmId ?? null;
   if (!accountId) {
@@ -104,7 +120,8 @@ export async function GET(request: NextRequest) {
   const expiresIn = tokens.expires_in ?? 3600;
   const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
-  const { error: dbError } = await supabase
+  const serviceClient = createServiceClient();
+  const { error: dbError } = await serviceClient
     .rpc('upsert_lightspeed_integration', {
       p_shop_id: shopId,
       p_access_token: tokens.access_token,
@@ -124,7 +141,6 @@ export async function GET(request: NextRequest) {
 
   // 6. Sync account ID to shops table (needs service client — shops UPDATE is owner-only)
   if (accountId) {
-    const serviceClient = createServiceClient();
     const { error: shopUpdateError } = await serviceClient
       .from("shops")
       .update({ lightspeed_account_id: accountId })

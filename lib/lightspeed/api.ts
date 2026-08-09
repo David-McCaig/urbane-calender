@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import type { LightspeedIntegration } from '@/lib/lightspeed/types';
 
 const LIGHTSPEED_TOKEN_URL =
@@ -24,7 +25,18 @@ async function _getIntegration(
     throw new Error('Authentication required to access Lightspeed tokens');
   }
 
-  const { data: rows, error } = await supabase
+  const { data: membership, error: membershipError } = await supabase
+    .from('user_shop_memberships')
+    .select('shop_id')
+    .eq('user_id', user.id)
+    .eq('shop_id', shopId)
+    .maybeSingle();
+
+  if (membershipError || !membership) {
+    throw new Error('Shop membership required to access Lightspeed tokens');
+  }
+
+  const { data: rows, error } = await createServiceClient()
     .rpc('get_decrypted_lightspeed_integration', { p_shop_id: shopId });
 
   if (error) {
@@ -123,8 +135,7 @@ async function _refreshAccessToken(
   }
   const newRefreshToken = tokens.refresh_token ?? integration.refresh_token;
 
-  const supabase = await createClient();
-  await supabase.rpc('upsert_lightspeed_integration', {
+  await createServiceClient().rpc('upsert_lightspeed_integration', {
     p_shop_id: shopId,
     p_access_token: tokens.access_token,
     p_refresh_token: newRefreshToken,
