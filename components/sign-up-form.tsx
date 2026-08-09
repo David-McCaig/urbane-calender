@@ -53,6 +53,9 @@ export function SignUpForm({
         options: {
           data: {
             display_name: displayName.trim(),
+            ...(inviteTokenParam
+              ? { pending_invite_token: inviteTokenParam }
+              : {}),
           },
         },
       });

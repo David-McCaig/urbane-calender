@@ -372,84 +372,18 @@ This invitation expires on ${expiresAt.toLocaleDateString()}.`,
  * and their email must match the invitation.
  */
 export async function acceptInvitation(token: string): Promise<string> {
-  const { user } = await getCurrentUser();
-  const serviceClient = createServiceClient();
+  const { supabase } = await getCurrentUser();
+  const { data: shopId, error } = await supabase.rpc('accept_invitation', {
+    p_token: token,
+  });
 
-  // Find the invitation (service client bypasses RLS, which blocks non-members)
-  const { data: invitation, error: invError } = await serviceClient
-    .from('invitations')
-    .select('*')
-    .eq('token', token)
-    .is('accepted_at', null)
-    .gt('expires_at', new Date().toISOString())
-    .single();
-
-  if (invError || !invitation) {
-    throw new Error('Invalid or expired invitation link.');
+  if (error || !shopId) {
+    throw new Error(error?.message || 'Invalid or expired invitation link.');
   }
-
-  // Check email matches
-  if (invitation.email !== user.email) {
-    throw new Error(
-      `This invitation was sent to ${invitation.email}. Your account email (${user.email}) does not match.`
-    );
-  }
-
-  // Create the membership (service client bypasses RLS)
-  const { error: memberError } = await serviceClient
-    .from('user_shop_memberships')
-    .insert({
-      user_id: user.id,
-      shop_id: invitation.shop_id,
-      role: invitation.role,
-    });
-
-  if (memberError) {
-    // If they're already a member, that's fine — just proceed
-    if (!memberError.message.includes('duplicate key')) {
-      throw new Error(`Failed to accept invitation: ${memberError.message}`);
-    }
-  }
-
-  // Auto-create a mechanic record if one doesn't already exist
-  try {
-    const { data: existing } = await serviceClient
-      .from('mechanics')
-      .select('id')
-      .eq('shop_id', invitation.shop_id)
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (!existing) {
-      const mechanicName = user.user_metadata?.display_name
-        || (user.email ? user.email.split('@')[0] : 'Shop Member');
-      const specialty =
-        invitation.role === 'mechanic' ? 'Service Writer' :
-        invitation.role === 'manager' ? 'Shop Manager' : 'Shop Owner';
-      await serviceClient.from('mechanics').insert({
-        shop_id: invitation.shop_id,
-        name: mechanicName,
-        avatar: mechanicName.charAt(0).toUpperCase(),
-        specialty,
-        is_active: true,
-        user_id: user.id,
-      });
-    }
-  } catch (mechErr) {
-    // Non-fatal — membership already exists
-    console.error('Failed to auto-create mechanic record:', mechErr);
-  }
-
-  // Mark invitation as accepted (no UPDATE policy exists on invitations)
-  await serviceClient
-    .from('invitations')
-    .update({ accepted_at: new Date().toISOString() })
-    .eq('id', invitation.id);
 
   // Set this as the active shop
-  const supabase = await createClient();
   const { error: updateError } = await supabase.auth.updateUser({
-    data: { active_shop_id: invitation.shop_id },
+    data: { active_shop_id: shopId, pending_invite_token: null },
   });
 
   if (updateError) {
@@ -458,7 +392,7 @@ export async function acceptInvitation(token: string): Promise<string> {
 
   // Signal to the onboarding page that we're mid-flow — don't redirect
   const cookieStore = await cookies();
-  cookieStore.set('onboarding_lightspeed_pending', invitation.shop_id, {
+  cookieStore.set('onboarding_lightspeed_pending', shopId, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -466,7 +400,7 @@ export async function acceptInvitation(token: string): Promise<string> {
     maxAge: 30,
   });
 
-  return invitation.shop_id;
+  return shopId;
 }
 
 /**
