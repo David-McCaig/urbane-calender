@@ -651,13 +651,25 @@ export function useCalendarData(
           }
         } catch (error) {
           console.error("Error scheduling Lightspeed work order:", error);
-          if (createdJobId) deleteJob(createdJobId).catch(console.error);
-          if (activeShopIdRef.current === shopId) {
+          let removedCreatedJob = false;
+          if (createdJobId) {
+            try {
+              await deleteJob(createdJobId);
+              removedCreatedJob = true;
+            } catch (cleanupError) {
+              console.error(cleanupError);
+            }
+          }
+          if (activeShopIdRef.current === shopId && removedCreatedJob) {
             setExistingWorkorderIds((current) => {
               const next = new Set(current);
               next.delete(workorderId);
               return next;
             });
+          } else if (activeShopIdRef.current === shopId) {
+            getExistingWorkorderIds(workOrderIdsRef.current)
+              .then(setExistingWorkorderIds)
+              .catch(console.error);
           }
           alert(
             error instanceof Error && error.message.startsWith("Cannot schedule job:")
