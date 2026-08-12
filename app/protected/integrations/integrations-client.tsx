@@ -100,8 +100,12 @@ export function IntegrationsClient({
           <div className="pt-2">
             {connected ? (
               isOwner && <LightspeedLogoutButton />
-            ) : (
+            ) : isOwner ? (
               <AuthButton />
+            ) : (
+              <p className="text-sm text-gray-500">
+                Only a shop owner can connect Lightspeed.
+              </p>
             )}
           </div>
         </CardContent>

@@ -68,9 +68,8 @@ export function OnboardingClient({ userEmail }: OnboardingClientProps) {
         token = urlObj.searchParams.get('token') || url;
       }
 
-      const joinedShopId = await acceptInvitation(token);
-      setShopId(joinedShopId);
-      setMode('lightspeed');
+      await acceptInvitation(token);
+      router.push('/protected');
     } catch (err: unknown) {
       setError(
         getErrorMessage(err, 'Failed to accept invitation')
