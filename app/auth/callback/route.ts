@@ -83,13 +83,13 @@ export async function GET(request: NextRequest) {
 
   const { data: membership } = await supabase
     .from("user_shop_memberships")
-    .select("shop_id")
+    .select("role")
     .eq("user_id", user.id)
     .eq("shop_id", shopId)
     .maybeSingle();
 
-  if (!membership) {
-    console.error("[Lightspeed Callback] User is not a member of shop");
+  if (membership?.role !== "owner") {
+    console.error("[Lightspeed Callback] User is not an owner of shop");
     const errorResponse = NextResponse.redirect(
       new URL("/protected?error=lightspeed_unauthorized_shop", baseUrl),
     );

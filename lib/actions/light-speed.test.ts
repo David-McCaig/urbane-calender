@@ -28,14 +28,19 @@ import {
 describe("initiateLightspeedAuth", () => {
   beforeEach(() => {
     vi.stubEnv("LIGHTSPEED_CLIENT_ID", "client-1");
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { role: "owner" } });
+    const eqUser = vi.fn().mockReturnValue({ maybeSingle });
+    const eqShop = vi.fn().mockReturnValue({ eq: eqUser });
+    const select = vi.fn().mockReturnValue({ eq: eqShop });
     mocks.createClient.mockResolvedValue({
       auth: {
         getUser: vi.fn().mockResolvedValue({
           data: {
-            user: { user_metadata: { active_shop_id: "shop-1" } },
+            user: { id: "user-1", user_metadata: { active_shop_id: "shop-1" } },
           },
         }),
       },
+      from: vi.fn().mockReturnValue({ select }),
     });
     mocks.cookies.mockResolvedValue({ set: vi.fn() });
     mocks.redirect.mockReset();
@@ -56,6 +61,28 @@ describe("initiateLightspeedAuth", () => {
       "employee:workbench",
       "employee:inventory_read",
     ]);
+  });
+
+  it("rejects non-owners before redirecting to Lightspeed", async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { role: "mechanic" } });
+    const eqUser = vi.fn().mockReturnValue({ maybeSingle });
+    const eqShop = vi.fn().mockReturnValue({ eq: eqUser });
+    const select = vi.fn().mockReturnValue({ eq: eqShop });
+    mocks.createClient.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "user-1", user_metadata: { active_shop_id: "shop-1" } },
+          },
+        }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    });
+
+    await expect(initiateLightspeedAuth()).rejects.toThrow(
+      "Only shop owners can connect Lightspeed",
+    );
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });
 
