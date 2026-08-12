@@ -302,7 +302,7 @@ export async function initiateLightspeedAuth() {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/",
+    path: "/auth/callback",
     maxAge: 600, // 10 minutes
   });
 

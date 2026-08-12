@@ -183,6 +183,6 @@ function clearOAuthCookies(response: NextResponse) {
   response.cookies.set("lightspeed_oauth_shop_id", "", { maxAge: 0, path: "/" });
   response.cookies.set("lightspeed_oauth_code_verifier", "", {
     maxAge: 0,
-    path: "/",
+    path: "/auth/callback",
   });
 }

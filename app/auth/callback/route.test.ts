@@ -84,5 +84,8 @@ describe("Lightspeed OAuth callback", () => {
       "https://urbane.example/protected?error=lightspeed_invalid_pkce",
     );
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.cookies.get("lightspeed_oauth_code_verifier")?.path).toBe(
+      "/auth/callback",
+    );
   });
 });
