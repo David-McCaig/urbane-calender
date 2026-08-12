@@ -32,6 +32,9 @@ WHERE id IN (
   '750e8400-e29b-41d4-a716-446655440005'
 );
 
+DELETE FROM shop_profiles
+WHERE shop_id = '43f783d1-15b4-4ec5-ada0-3f25ac8e5445';
+
 DELETE FROM user_shop_memberships
 WHERE shop_id = '43f783d1-15b4-4ec5-ada0-3f25ac8e5445'
    OR user_id = 'faf50c1c-3ba1-40c6-b798-08a3c99c72f6';
@@ -117,12 +120,20 @@ INSERT INTO shops (id, name, address, phone, email) VALUES
 )
 ON CONFLICT (id) DO NOTHING;
 
--- 4. Mechanics (linked to auth users) ----------------------------------------
+-- 4. Shop profiles and mechanics ---------------------------------------------
 
-INSERT INTO mechanics (id, shop_id, user_id, name, avatar, specialty, is_active) VALUES
+INSERT INTO shop_profiles (id, shop_id, user_id, display_name, avatar) VALUES
+('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', '7bba9935-abad-470a-a365-2f8741b3a30e', 'David McCaig', 'DM'),
+('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', '67c91cc5-967d-4eca-ae57-4507622a9825', 'Alex Johnson', 'AJ'),
+('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', '7beba398-e3e8-4a52-a61e-ce22755dbed6', 'Sam Rivera', 'SR'),
+('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', '736fc303-9d78-4736-adc0-1a0634155e56', 'Jordan Lee', 'JL')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO mechanics (id, shop_id, profile_id, user_id, name, avatar, specialty, is_active) VALUES
 (
   'c0000000-0000-4000-8000-000000000001',
   'b0000000-0000-4000-8000-000000000001',
+  'c0000000-0000-4000-8000-000000000001',
   '7bba9935-abad-470a-a365-2f8741b3a30e',
   'David McCaig',
   'DM',
@@ -132,6 +143,7 @@ INSERT INTO mechanics (id, shop_id, user_id, name, avatar, specialty, is_active)
 (
   'c0000000-0000-4000-8000-000000000002',
   'b0000000-0000-4000-8000-000000000001',
+  'c0000000-0000-4000-8000-000000000002',
   '67c91cc5-967d-4eca-ae57-4507622a9825',
   'Alex Johnson',
   'AJ',
@@ -141,6 +153,7 @@ INSERT INTO mechanics (id, shop_id, user_id, name, avatar, specialty, is_active)
 (
   'c0000000-0000-4000-8000-000000000003',
   'b0000000-0000-4000-8000-000000000001',
+  'c0000000-0000-4000-8000-000000000003',
   '7beba398-e3e8-4a52-a61e-ce22755dbed6',
   'Sam Rivera',
   'SR',
@@ -150,6 +163,7 @@ INSERT INTO mechanics (id, shop_id, user_id, name, avatar, specialty, is_active)
 (
   'c0000000-0000-4000-8000-000000000004',
   'b0000000-0000-4000-8000-000000000001',
+  'c0000000-0000-4000-8000-000000000004',
   '736fc303-9d78-4736-adc0-1a0634155e56',
   'Jordan Lee',
   'JL',

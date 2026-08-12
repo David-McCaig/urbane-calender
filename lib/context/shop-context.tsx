@@ -10,7 +10,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { switchActiveShop } from '@/lib/actions/membership';
-import type { UserShopMembership, Shop } from '@/lib/types/membership';
+import type { MembershipRole, UserShopMembership, Shop } from '@/lib/types/membership';
 
 interface ShopContextValue {
   /** Currently active shop, or null while loading / if none */
@@ -18,7 +18,7 @@ interface ShopContextValue {
   /** All shops the user belongs to */
   memberships: UserShopMembership[];
   /** Role in the active shop */
-  role: string | null;
+  role: MembershipRole | null;
   /** True while initial data is loading */
   isLoading: boolean;
   /** Switch the active shop */

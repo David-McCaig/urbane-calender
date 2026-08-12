@@ -106,21 +106,38 @@ export async function createShopAndMembership(shopName: string): Promise<Shop> {
     throw new Error(`Failed to create membership: ${memberError.message}`);
   }
 
-  // Auto-create a mechanic record for the new shop owner
-  try {
-    const mechanicName = user.user_metadata?.display_name
-      || (user.email ? user.email.split('@')[0] : 'Shop Owner');
-    await serviceClient.from('mechanics').insert({
+  const displayName = user.user_metadata?.display_name
+    || (user.email ? user.email.split('@')[0] : 'Shop Owner');
+  const avatar = displayName.charAt(0).toUpperCase();
+  const { data: profile, error: profileError } = await serviceClient
+    .from('shop_profiles')
+    .insert({
       shop_id: shop.id,
-      name: mechanicName,
-      avatar: mechanicName.charAt(0).toUpperCase(),
-      specialty: 'Shop Owner',
-      is_active: true,
       user_id: user.id,
-    });
-  } catch (mechErr) {
-    // Non-fatal — shop and membership already exist
-    console.error('Failed to auto-create mechanic record:', mechErr);
+      display_name: displayName,
+      avatar,
+    })
+    .select('id')
+    .single();
+
+  if (profileError) {
+    await serviceClient.from('shops').delete().eq('id', shop.id);
+    throw new Error(`Failed to create profile: ${profileError.message}`);
+  }
+
+  // Shop owners remain schedulable by default, matching existing onboarding.
+  const { error: mechanicError } = await serviceClient.from('mechanics').insert({
+    shop_id: shop.id,
+    profile_id: profile.id,
+    name: displayName,
+    avatar,
+    specialty: 'Shop Owner',
+    is_active: true,
+    user_id: user.id,
+  });
+
+  if (mechanicError) {
+    console.error('Failed to auto-create mechanic record:', mechanicError);
   }
 
   // Set active shop in user_metadata so RLS picks it up on subsequent requests
@@ -259,6 +276,45 @@ export async function updateMemberRole(
 
       if (target?.role === 'owner') {
         throw new Error('Cannot change the role of the last owner. Transfer ownership first.');
+      }
+    }
+  }
+
+  if (role === 'mechanic') {
+    const { data: profile, error: profileError } = await supabase
+      .from('shop_profiles')
+      .select('id, display_name, avatar')
+      .eq('shop_id', shopId)
+      .eq('user_id', userId)
+      .single();
+
+    if (profileError) {
+      throw new Error(`Failed to find member profile: ${profileError.message}`);
+    }
+
+    const { data: existingMechanic, error: mechanicLookupError } = await supabase
+      .from('mechanics')
+      .select('id')
+      .eq('profile_id', profile.id)
+      .maybeSingle();
+
+    if (mechanicLookupError) {
+      throw new Error(`Failed to check mechanic: ${mechanicLookupError.message}`);
+    }
+
+    if (!existingMechanic) {
+      const { error: mechanicError } = await supabase.from('mechanics').insert({
+        shop_id: shopId,
+        profile_id: profile.id,
+        user_id: userId,
+        name: profile.display_name,
+        avatar: profile.avatar,
+        specialty: 'Mechanic',
+        is_active: true,
+      });
+
+      if (mechanicError) {
+        throw new Error(`Failed to create mechanic: ${mechanicError.message}`);
       }
     }
   }

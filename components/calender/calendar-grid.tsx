@@ -20,6 +20,7 @@ import {
 } from "@/lib/calendar/slots";
 
 interface CalendarGridProps {
+  canEdit: boolean;
   calendarHours: CalendarHours;
   mechanics: Mechanic[];
   workingMechanicIds: Set<string>;
@@ -50,6 +51,7 @@ function formatDate(date: Date) {
 }
 
 export function CalendarGrid({
+  canEdit,
   calendarHours,
   mechanics,
   workingMechanicIds,
@@ -230,7 +232,7 @@ export function CalendarGrid({
                       <DropZone
                         key={slot}
                         id={`slot-${mechanicIndex}-${slot}`}
-                        disabled={!isWorking}
+                        disabled={!canEdit || !isWorking}
                         className={cn(
                           "h-5 border-b border-gray-100 transition-colors relative",
                           isWorking
@@ -249,6 +251,7 @@ export function CalendarGrid({
                     )
                       .map((scheduledJob) => (
                       <ScheduledJobBlock
+                        disabled={!canEdit}
                         key={scheduledJob.id}
                         scheduledJob={scheduledJob}
                         calendarHours={calendarHours}

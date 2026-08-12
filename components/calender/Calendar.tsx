@@ -11,6 +11,7 @@ import {
   rectIntersection,
 } from "@dnd-kit/core";
 import { useActiveShop } from "@/lib/context/shop-context";
+import { canEditCalendar } from "@/lib/types/membership";
 import { isVisibleDropTarget } from "@/lib/calendar/collision-detection";
 import { DEFAULT_CALENDAR_HOURS } from "@/lib/calendar/slots";
 import { useCalendarData } from "./use-calendar-data";
@@ -37,7 +38,8 @@ const alignOverlayTopToPointer: Modifier = ({
 };
 
 export default function Calendar() {
-  const { activeShop, isLoading: shopLoading } = useActiveShop();
+  const { activeShop, role, isLoading: shopLoading } = useActiveShop();
+  const canEdit = canEditCalendar(role);
 
   const {
     mechanics,
@@ -127,6 +129,7 @@ export default function Calendar() {
     >
       <div className="h-[calc(100vh-3.5rem)] bg-gray-50 flex">
         <CalendarGrid
+          canEdit={canEdit}
           calendarHours={DEFAULT_CALENDAR_HOURS}
           mechanics={mechanics}
           workingMechanicIds={workingMechanicIds}
@@ -136,14 +139,18 @@ export default function Calendar() {
           currentDate={currentDate}
           loadingGrid={loadingGrid}
           showDatePicker={showDatePicker}
-          mechanicDayFilter={
+          mechanicDayFilter={canEdit ? (
             <MechanicDayFilter
               mechanics={allMechanics}
               statuses={mechanicDayStatuses}
               currentDate={currentDate}
               onSave={saveMechanicDayStatuses}
             />
-          }
+          ) : (
+            <span className="rounded-md border px-3 py-1.5 text-sm text-gray-500">
+              View only
+            </span>
+          )}
           headerScrollRef={headerScrollRef}
           contentScrollRef={contentScrollRef}
           onNavigateDate={navigateDate}
@@ -158,6 +165,7 @@ export default function Calendar() {
         />
 
         <JobsPanel
+          canEdit={canEdit}
           workOrders={workOrders}
           workOrderStatusMap={workOrderStatusMap}
           loadingWorkOrders={loadingWorkOrders}

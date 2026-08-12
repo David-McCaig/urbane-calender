@@ -29,6 +29,7 @@ import type { LightspeedWorkOrder, WorkOrderStatusMap } from "@/lib/lightspeed/t
 // ---------------------------------------------------------------------------
 
 interface JobsPanelProps {
+  canEdit: boolean;
   workOrders: LightspeedWorkOrder[];
   workOrderStatusMap: WorkOrderStatusMap;
   loadingWorkOrders: boolean;
@@ -82,6 +83,7 @@ function sortCategories(categories: string[]): string[] {
 // ---------------------------------------------------------------------------
 
 export function JobsPanel({
+  canEdit,
   workOrders,
   workOrderStatusMap,
   loadingWorkOrders,
@@ -96,7 +98,7 @@ export function JobsPanel({
   const [openCategories, setOpenCategories] = useState<string[]>([]);
   const { isOver, setNodeRef } = useDroppable({
     id: "unscheduled-jobs",
-    disabled: !isDraggingScheduledJob,
+    disabled: !canEdit || !isDraggingScheduledJob,
   });
 
   // Derive categories from Lightspeed status names + any status IDs found in data
@@ -319,6 +321,7 @@ export function JobsPanel({
                       <div className="space-y-1.5 px-1">
                         {jobs.map((wo) => (
                           <DraggableWorkOrder
+                            disabled={!canEdit}
                             key={wo.workorderID}
                             workorder={wo}
                             statusMap={workOrderStatusMap}

@@ -35,17 +35,17 @@ export default async function MembersPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Fetch mechanic profiles for all member user_ids (to get display names)
+  // Fetch profiles for all member user_ids (to get display names)
   const memberUserIds = members.map((m) => m.user_id);
-  const mechanicMap = new Map<string, { name: string; avatar: string }>();
+  const profileMap = new Map<string, { display_name: string; avatar: string }>();
   if (memberUserIds.length > 0) {
-    const { data: mechanics } = await supabase
-      .from('mechanics')
-      .select('user_id, name, avatar')
+    const { data: profiles } = await supabase
+      .from('shop_profiles')
+      .select('user_id, display_name, avatar')
       .eq('shop_id', shopId)
       .in('user_id', memberUserIds);
-    for (const mech of mechanics || []) {
-      mechanicMap.set(mech.user_id, { name: mech.name, avatar: mech.avatar });
+    for (const profile of profiles || []) {
+      if (profile.user_id) profileMap.set(profile.user_id, profile);
     }
   }
 
@@ -54,14 +54,14 @@ export default async function MembersPage() {
 
   // Add active members
   for (const member of members) {
-    const mech = mechanicMap.get(member.user_id);
+    const profile = profileMap.get(member.user_id);
     rows.push({
       id: member.id,
-      name: mech?.name || member.user_id.slice(0, 8),
+      name: profile?.display_name || member.user_id.slice(0, 8),
       email: null,
       role: member.role as MembershipRole,
       status: 'active',
-      avatar: mech?.avatar || member.user_id.slice(0, 1).toUpperCase(),
+      avatar: profile?.avatar || member.user_id.slice(0, 1).toUpperCase(),
       joinedAt: member.created_at,
       expiresAt: null,
       isCurrentUser: member.user_id === user?.id,

@@ -50,6 +50,7 @@ const ROLE_LABELS: Record<MembershipRole, string> = {
   owner: 'Owner',
   manager: 'Manager',
   mechanic: 'Mechanic',
+  sales: 'Sales',
 };
 
 const ROLE_BADGE_VARIANT: Record<
@@ -59,9 +60,10 @@ const ROLE_BADGE_VARIANT: Record<
   owner: 'default',
   manager: 'secondary',
   mechanic: 'outline',
+  sales: 'outline',
 };
 
-const ROLE_OPTIONS: MembershipRole[] = ['mechanic', 'manager', 'owner'];
+const ROLE_OPTIONS: MembershipRole[] = ['sales', 'mechanic', 'manager', 'owner'];
 
 const STATUS_STYLES: Record<MemberRow['status'], { label: string; className: string }> = {
   active: { label: 'Active', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
@@ -224,6 +226,7 @@ export function MembersClient({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="sales">Sales</SelectItem>
                       <SelectItem value="mechanic">Mechanic</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="owner">Owner</SelectItem>
