@@ -48,6 +48,7 @@ See `.claude/rules/` for detailed guidance on each area:
 | `nextjs-error-handling.md` | `error.tsx` boundaries, `ErrorCard`, `getErrorMessage` |
 | `nextjs-loading.md` | `loading.tsx` boundaries, `Skeleton` component |
 | `seeding.md` | Seed data architecture (local vs live Supabase) |
+| `unit-testing.md` | Unit-test naming, colocation, isolation, and verification |
 
 ### Key principles
 

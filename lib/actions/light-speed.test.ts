@@ -1,17 +1,56 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  createClient: vi.fn(),
+  cookies: vi.fn(),
+  redirect: vi.fn(),
   getLightspeedApiConfig: vi.fn(),
   getValidAccessToken: vi.fn(),
 }));
 
-vi.mock("@/lib/lightspeed/api", () => mocks);
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/lightspeed/api", () => ({
+  getLightspeedApiConfig: mocks.getLightspeedApiConfig,
+  getValidAccessToken: mocks.getValidAccessToken,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: mocks.createClient,
+}));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: vi.fn() }));
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
-import { getWorkOrdersByIds } from "@/lib/actions/light-speed";
+import {
+  getWorkOrderDetails,
+  getWorkOrdersByIds,
+  initiateLightspeedAuth,
+} from "@/lib/actions/light-speed";
+
+describe("initiateLightspeedAuth", () => {
+  beforeEach(() => {
+    vi.stubEnv("LIGHTSPEED_CLIENT_ID", "client-1");
+    mocks.createClient.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { user_metadata: { active_shop_id: "shop-1" } },
+          },
+        }),
+      },
+    });
+    mocks.cookies.mockResolvedValue({ set: vi.fn() });
+    mocks.redirect.mockReset();
+  });
+
+  it("requests supported read access for work orders and inventory", async () => {
+    await initiateLightspeedAuth();
+
+    const redirectUrl = new URL(mocks.redirect.mock.calls[0][0]);
+    expect(redirectUrl.searchParams.get("scope")?.split(" ")).toEqual([
+      "employee:workbench",
+      "employee:inventory_read",
+    ]);
+  });
+});
 
 function response(
   status: number,
@@ -176,6 +215,126 @@ describe("getWorkOrdersByIds rate limiting", () => {
         dripRate: "1",
         requestCost: "2",
       },
+    );
+  });
+});
+
+function detailsResponse(status: number, body: unknown = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function successfulBody(url: string): unknown {
+  if (url.includes("/Workorder/101.json")) {
+    return {
+      Workorder: {
+        workorderID: "101",
+        shopID: "shop-1",
+        saleID: "sale-1",
+        taxCategoryID: "tax-1",
+      },
+    };
+  }
+  if (url.includes("/WorkorderItem.json")) {
+    return {
+      WorkorderItem: {
+        workorderItemID: "item-1",
+        saleLineID: "sale-line-1",
+        unitQuantity: "1",
+      },
+    };
+  }
+  if (url.includes("/WorkorderLine.json")) {
+    return { WorkorderLine: [] };
+  }
+  if (url.includes("/Shop/")) {
+    return {
+      Shop: {
+        serviceRate: "120",
+        taxCategoryID: "tax-1",
+        taxLabor: "true",
+      },
+    };
+  }
+  if (url.includes("/Sale/sale-1/SaleLine.json")) {
+    return {
+      SaleLine: {
+        saleLineID: "sale-line-1",
+        unitQuantity: "1",
+        unitPrice: "100",
+      },
+    };
+  }
+  if (url.includes("/Sale/")) {
+    return { Sale: { saleID: "sale-1" } };
+  }
+  if (url.includes("/TaxCategory/")) {
+    return { TaxCategory: { tax1Rate: "0.13" } };
+  }
+  return {};
+}
+
+describe("getWorkOrderDetails dependency failures", () => {
+  beforeEach(() => {
+    mocks.getLightspeedApiConfig.mockResolvedValue({
+      token: "access-token",
+      accountId: "account-1",
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mocks.getLightspeedApiConfig.mockReset();
+  });
+
+  it.each([
+    "/WorkorderItem.json",
+    "/WorkorderLine.json",
+    "/Shop/",
+    "/SaleLine.json",
+    "/Sale/",
+    "/TaxCategory/",
+  ])("does not return authoritative totals when %s fails", async (failedPath) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((input: string | URL | Request) => {
+        const url = String(input);
+        return Promise.resolve(
+          url.includes(failedPath)
+            ? detailsResponse(503)
+            : detailsResponse(200, successfulBody(url)),
+        );
+      }),
+    );
+
+    await expect(getWorkOrderDetails("shop-1", "101")).resolves.toEqual({
+      status: "unavailable",
+      workOrder: null,
+    });
+  });
+
+  it("loads sale lines through their parent sale", async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      (input: string | URL | Request) =>
+        Promise.resolve(detailsResponse(200, successfulBody(String(input)))),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      getWorkOrderDetails("shop-1", "101"),
+    ).resolves.toMatchObject({ status: "ok" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/Sale/sale-1/SaleLine.json?"),
+      expect.anything(),
+    );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/Account/account-1/SaleLine.json"),
+      expect.anything(),
     );
   });
 });
