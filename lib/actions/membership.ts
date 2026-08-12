@@ -316,6 +316,25 @@ export async function updateMemberRole(
       if (mechanicError) {
         throw new Error(`Failed to create mechanic: ${mechanicError.message}`);
       }
+    } else {
+      const { error: mechanicError } = await supabase
+        .from('mechanics')
+        .update({ is_active: true })
+        .eq('id', existingMechanic.id);
+
+      if (mechanicError) {
+        throw new Error(`Failed to reactivate mechanic: ${mechanicError.message}`);
+      }
+    }
+  } else if (role === 'sales') {
+    const { error: mechanicError } = await supabase
+      .from('mechanics')
+      .update({ is_active: false })
+      .eq('shop_id', shopId)
+      .eq('user_id', userId);
+
+    if (mechanicError) {
+      throw new Error(`Failed to deactivate mechanic: ${mechanicError.message}`);
     }
   }
 

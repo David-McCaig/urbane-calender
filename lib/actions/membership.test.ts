@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  createClient: vi.fn(),
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock('@/lib/supabase/server', () => ({ createClient: mocks.createClient }));
+vi.mock('@/lib/supabase/service', () => ({ createServiceClient: vi.fn() }));
+vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
+
+import { updateMemberRole } from '@/lib/actions/membership';
+
+describe('updateMemberRole', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('deactivates the mechanic when assigning sales', async () => {
+    const mechanicsEq = vi.fn().mockResolvedValue({ error: null });
+    const mechanicsShopEq = vi.fn().mockReturnValue({ eq: mechanicsEq });
+    const mechanicsUpdate = vi.fn().mockReturnValue({ eq: mechanicsShopEq });
+    const membershipEq = vi.fn().mockResolvedValue({ error: null });
+    const membershipShopEq = vi.fn().mockReturnValue({ eq: membershipEq });
+    const membershipUpdate = vi.fn().mockReturnValue({ eq: membershipShopEq });
+    const roleSingle = vi.fn().mockResolvedValue({ data: { role: 'owner' } });
+    const roleUserEq = vi.fn().mockReturnValue({ single: roleSingle });
+    const roleShopEq = vi.fn().mockReturnValue({ eq: roleUserEq });
+    const roleSelect = vi.fn().mockReturnValue({ eq: roleShopEq });
+    const from = vi.fn((table: string) => {
+      if (table === 'mechanics') return { update: mechanicsUpdate };
+      return { select: roleSelect, update: membershipUpdate };
+    });
+
+    mocks.createClient.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              id: 'owner-1',
+              user_metadata: { active_shop_id: 'shop-1' },
+            },
+          },
+          error: null,
+        }),
+      },
+      from,
+    });
+
+    await updateMemberRole('member-1', 'sales');
+
+    expect(mechanicsUpdate).toHaveBeenCalledWith({ is_active: false });
+    expect(mechanicsShopEq).toHaveBeenCalledWith('shop_id', 'shop-1');
+    expect(mechanicsEq).toHaveBeenCalledWith('user_id', 'member-1');
+    expect(membershipUpdate).toHaveBeenCalledWith({ role: 'sales' });
+  });
+});
