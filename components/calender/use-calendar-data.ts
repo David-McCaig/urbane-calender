@@ -15,6 +15,7 @@ import {
   updateScheduledJob,
   deleteScheduledJob,
   deleteJob,
+  deleteJobIfUnscheduled,
   subscribeToJobs,
   subscribeToScheduledJobs,
   subscribeToMechanics,
@@ -654,8 +655,7 @@ export function useCalendarData(
           let removedCreatedJob = false;
           if (createdJobId) {
             try {
-              await deleteJob(createdJobId);
-              removedCreatedJob = true;
+              removedCreatedJob = await deleteJobIfUnscheduled(createdJobId);
             } catch (cleanupError) {
               console.error(cleanupError);
             }

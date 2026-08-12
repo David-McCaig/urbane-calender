@@ -185,6 +185,19 @@ export async function deleteJob(id: string): Promise<void> {
   }
 }
 
+export async function deleteJobIfUnscheduled(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('delete_job_if_unscheduled', {
+    p_job_id: id,
+  });
+
+  if (error) {
+    console.error('Error deleting unscheduled job:', error);
+    throw error;
+  }
+
+  return data === true;
+}
+
 // Mechanics CRUD operations
 export async function getMechanics(): Promise<Mechanic[]> {
   const { data, error } = await supabase
