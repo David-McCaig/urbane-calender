@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import {
   DndContext,
   DragOverlay,
-  closestCenter,
+  pointerWithin,
 } from "@dnd-kit/core";
 import { useActiveShop } from "@/lib/context/shop-context";
 import { DEFAULT_CALENDAR_HOURS } from "@/lib/calendar/slots";
@@ -94,7 +94,7 @@ export default function Calendar() {
 
   return (
     <DndContext
-      collisionDetection={closestCenter}
+      collisionDetection={pointerWithin}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
