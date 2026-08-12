@@ -9,6 +9,7 @@ import {
   pointerWithin,
 } from "@dnd-kit/core";
 import { useActiveShop } from "@/lib/context/shop-context";
+import { isVisibleDropTarget } from "@/lib/calendar/collision-detection";
 import { DEFAULT_CALENDAR_HOURS } from "@/lib/calendar/slots";
 import { useCalendarData } from "./use-calendar-data";
 import { CalendarGrid } from "./calendar-grid";
@@ -63,15 +64,7 @@ export default function Calendar() {
     const grid = contentScrollRef.current?.getBoundingClientRect();
 
     return pointerWithin(args).filter(({ id }) =>
-      !id.toString().startsWith("slot-") ||
-      Boolean(
-        pointer &&
-          grid &&
-          pointer.x >= grid.left &&
-          pointer.x <= grid.right &&
-          pointer.y >= grid.top &&
-          pointer.y <= grid.bottom,
-      ),
+      isVisibleDropTarget(id, pointer, grid),
     );
   };
 
