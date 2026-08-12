@@ -25,13 +25,29 @@ export interface Job {
 export interface Mechanic {
   id: string;
   shop_id: string;
+  profile_id: string;
   name: string;
   avatar: string;
   specialty: string;
   is_active: boolean;
-  user_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+type ProfileSummary = { display_name: string; avatar: string };
+type MechanicRow = Omit<Mechanic, 'name' | 'avatar'> & {
+  profile: ProfileSummary | ProfileSummary[];
+};
+
+function flattenMechanic({ profile, ...mechanic }: MechanicRow): Mechanic {
+  const { display_name, avatar } = Array.isArray(profile) ? profile[0] : profile;
+  return { ...mechanic, name: display_name, avatar };
+}
+
+function flattenScheduledJob(
+  { mechanic, ...scheduledJob }: Omit<ScheduledJob, 'mechanic'> & { mechanic: MechanicRow },
+): ScheduledJob {
+  return { ...scheduledJob, mechanic: flattenMechanic(mechanic) };
 }
 
 export type MechanicDayStatusSource = 'manual' | 'when_i_work';
@@ -173,31 +189,19 @@ export async function deleteJob(id: string): Promise<void> {
 export async function getMechanics(): Promise<Mechanic[]> {
   const { data, error } = await supabase
     .from('mechanics')
-    .select('*')
+    .select(`
+      id, shop_id, profile_id, specialty, is_active, created_at, updated_at,
+      profile:shop_profiles!inner(display_name, avatar)
+    `)
     .eq('is_active', true)
-    .order('name');
+    .order('created_at');
 
   if (error) {
     console.error('Error fetching mechanics:', error);
     throw error;
   }
 
-  return data || [];
-}
-
-export async function createMechanic(mechanicData: Omit<Mechanic, 'id' | 'created_at' | 'updated_at'>): Promise<Mechanic> {
-  const { data, error } = await supabase
-    .from('mechanics')
-    .insert([mechanicData])
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating mechanic:', error);
-    throw error;
-  }
-
-  return data;
+  return (data || []).map((mechanic) => flattenMechanic(mechanic as MechanicRow));
 }
 
 export async function getMechanicDayStatuses(
@@ -252,7 +256,10 @@ export async function getScheduledJobs(date: string): Promise<ScheduledJob[]> {
     .select(`
       *,
       job:jobs(*),
-      mechanic:mechanics(*)
+      mechanic:mechanics(
+        id, shop_id, profile_id, specialty, is_active, created_at, updated_at,
+        profile:shop_profiles!inner(display_name, avatar)
+      )
     `)
     .eq('date', date)
     .order('time_slot');
@@ -262,7 +269,9 @@ export async function getScheduledJobs(date: string): Promise<ScheduledJob[]> {
     throw error;
   }
 
-  return data || [];
+  return (data || []).map((scheduledJob) =>
+    flattenScheduledJob(scheduledJob as Omit<ScheduledJob, 'mechanic'> & { mechanic: MechanicRow })
+  );
 }
 
 export async function createScheduledJob(scheduledJobData: Omit<ScheduledJob, 'id' | 'created_at' | 'updated_at' | 'job' | 'mechanic'>): Promise<ScheduledJob> {
@@ -272,7 +281,10 @@ export async function createScheduledJob(scheduledJobData: Omit<ScheduledJob, 'i
     .select(`
       *,
       job:jobs(*),
-      mechanic:mechanics(*)
+      mechanic:mechanics(
+        id, shop_id, profile_id, specialty, is_active, created_at, updated_at,
+        profile:shop_profiles!inner(display_name, avatar)
+      )
     `)
     .maybeSingle();
 
@@ -285,7 +297,9 @@ export async function createScheduledJob(scheduledJobData: Omit<ScheduledJob, 'i
     throw new Error('Failed to create scheduled job: no data returned');
   }
 
-  return data;
+  return flattenScheduledJob(
+    data as Omit<ScheduledJob, 'mechanic'> & { mechanic: MechanicRow },
+  );
 }
 
 export async function updateScheduledJob(id: string, updates: Partial<ScheduledJob>): Promise<ScheduledJob> {
@@ -296,7 +310,10 @@ export async function updateScheduledJob(id: string, updates: Partial<ScheduledJ
     .select(`
       *,
       job:jobs(*),
-      mechanic:mechanics(*)
+      mechanic:mechanics(
+        id, shop_id, profile_id, specialty, is_active, created_at, updated_at,
+        profile:shop_profiles!inner(display_name, avatar)
+      )
     `)
     .maybeSingle();
 
@@ -309,7 +326,9 @@ export async function updateScheduledJob(id: string, updates: Partial<ScheduledJ
     throw new Error(`Scheduled job ${id} not found — it may have been moved or deleted by another user`);
   }
 
-  return data;
+  return flattenScheduledJob(
+    data as Omit<ScheduledJob, 'mechanic'> & { mechanic: MechanicRow },
+  );
 }
 
 export async function deleteScheduledJob(id: string): Promise<void> {

@@ -10,6 +10,7 @@ import {
 } from "@/lib/calendar/slots";
 
 export function ScheduledJobBlock({
+  disabled,
   scheduledJob,
   calendarHours,
   cardData,
@@ -17,6 +18,7 @@ export function ScheduledJobBlock({
   onViewDetails,
   onResize,
 }: {
+  disabled: boolean;
   scheduledJob: ScheduledJob;
   calendarHours: CalendarHours;
   cardData: JobCardData;
@@ -28,6 +30,7 @@ export function ScheduledJobBlock({
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: scheduledJob.id,
+      disabled,
     });
 
   const style = transform
@@ -79,10 +82,10 @@ export function ScheduledJobBlock({
       }}
       {...listeners}
       {...attributes}
-      className={`absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 cursor-move shadow-sm transition-shadow hover:shadow-md ${isDragging ? "opacity-50 z-50" : ""}`}
+      className={`absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 shadow-sm transition-shadow hover:shadow-md ${disabled ? "cursor-default" : "cursor-move"} ${isDragging ? "opacity-50 z-50" : ""}`}
       onContextMenu={(e) => {
         e.preventDefault();
-        onRemove();
+        if (!disabled) onRemove();
       }}
     >
       <JobCardContent
@@ -90,7 +93,7 @@ export function ScheduledJobBlock({
         compact
         onViewDetails={onViewDetails}
       />
-      <button
+      {!disabled && <button
         type="button"
         aria-label="Resize work order duration"
         title="Drag to change duration"
@@ -99,7 +102,7 @@ export function ScheduledJobBlock({
         className="absolute inset-x-0 bottom-0 z-10 flex h-3 cursor-ns-resize touch-none items-end justify-center bg-gradient-to-t from-blue-100/80 to-transparent"
       >
         <span className="mb-0.5 h-0.5 w-8 rounded-full bg-blue-400" />
-      </button>
+      </button>}
     </div>
   );
 }

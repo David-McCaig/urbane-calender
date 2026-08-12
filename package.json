@@ -7,6 +7,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "env:local": "./scripts/switch-env.sh local",
+    "env:prod": "./scripts/switch-env.sh prod",
     "setup-supabase": "./scripts/setup-supabase.sh",
     "db:push": "supabase db push",
     "db:reset": "supabase db reset"

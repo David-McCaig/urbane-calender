@@ -5,10 +5,12 @@ import { JobCardContent } from "@/components/calender/job-card-content";
 import type { LightspeedWorkOrder, WorkOrderStatusMap } from "@/lib/lightspeed/types";
 
 export function DraggableWorkOrder({
+  disabled = false,
   workorder,
   statusMap,
   onViewDetails,
 }: {
+  disabled?: boolean;
   workorder: LightspeedWorkOrder;
   statusMap: WorkOrderStatusMap;
   onViewDetails?: (workorder: LightspeedWorkOrder, statusName: string) => void;
@@ -17,6 +19,7 @@ export function DraggableWorkOrder({
     useDraggable({
       id: `ls-${workorder.workorderID}`,
       data: { type: "lightspeed", workorder },
+      disabled,
     });
 
   const style = transform
@@ -39,7 +42,7 @@ export function DraggableWorkOrder({
       style={style}
       {...listeners}
       {...attributes}
-      className={`rounded-xl border border-slate-200 border-l-4 border-l-emerald-400 bg-white p-3 cursor-move shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
+      className={`rounded-xl border border-slate-200 border-l-4 border-l-emerald-400 bg-white p-3 shadow-sm transition-all hover:shadow-md ${disabled ? "cursor-default" : "cursor-move hover:-translate-y-0.5"} ${
         isDragging ? "opacity-50" : ""
       }`}
     >
