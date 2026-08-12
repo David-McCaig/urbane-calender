@@ -427,6 +427,8 @@ export function useCalendarData(
     const dragId = event.active.id as string;
     setIsDraggingScheduledJob(false);
 
+    if (pendingScheduledJobs.some((job) => job.id === dragId)) return;
+
     // Lightspeed work order drag
     if (dragId.startsWith("ls-")) {
       const workorder = event.active.data.current?.workorder as LightspeedWorkOrder | undefined;
@@ -473,6 +475,8 @@ export function useCalendarData(
 
     const dragId = active.id as string;
     const dateString = formatLocalDate(currentDate);
+
+    if (pendingScheduledJobs.some((job) => job.id === dragId)) return;
 
     // Handle dropping back to unscheduled jobs
     if (over.id === "unscheduled-jobs") {
@@ -717,6 +721,8 @@ export function useCalendarData(
   };
 
   const removeScheduledJob = async (scheduledJobId: string) => {
+    if (pendingScheduledJobs.some((job) => job.id === scheduledJobId)) return;
+
     const dateString = formatLocalDate(currentDate);
     const scheduledJob = scheduledJobs.find((sj) => sj.id === scheduledJobId);
 
@@ -745,6 +751,8 @@ export function useCalendarData(
     scheduledJobId: string,
     duration: number,
   ): Promise<boolean> => {
+    if (pendingScheduledJobs.some((job) => job.id === scheduledJobId)) return false;
+
     const scheduledJob = scheduledJobs.find((item) => item.id === scheduledJobId);
     if (!scheduledJob) return false;
 
