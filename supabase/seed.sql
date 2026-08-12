@@ -48,6 +48,8 @@ INSERT INTO auth.users (
   id, instance_id, email, encrypted_password,
   email_confirmed_at, raw_user_meta_data,
   raw_app_meta_data, aud, role, is_sso_user,
+  confirmation_token, recovery_token, email_change_token_new,
+  email_change_token_current, phone_change_token, reauthentication_token,
   created_at, updated_at
 ) VALUES
 (
@@ -61,6 +63,7 @@ INSERT INTO auth.users (
   'authenticated',
   'authenticated',
   false,
+  '', '', '', '', '', '',
   NOW(),
   NOW()
 ),
@@ -75,6 +78,7 @@ INSERT INTO auth.users (
   'authenticated',
   'authenticated',
   false,
+  '', '', '', '', '', '',
   NOW(),
   NOW()
 ),
@@ -89,6 +93,7 @@ INSERT INTO auth.users (
   'authenticated',
   'authenticated',
   false,
+  '', '', '', '', '', '',
   NOW(),
   NOW()
 ),
@@ -103,6 +108,7 @@ INSERT INTO auth.users (
   'authenticated',
   'authenticated',
   false,
+  '', '', '', '', '', '',
   NOW(),
   NOW()
 )
