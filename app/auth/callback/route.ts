@@ -6,7 +6,6 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  const realmId = searchParams.get("realm_id");
 
   const baseUrl =
     process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
@@ -109,23 +108,29 @@ export async function GET(request: NextRequest) {
     return errorResponse;
   }
 
-  // 4. Resolve account ID — prefer realm_id from query params, fall back to API call
-  let accountId = realmId ?? null;
-  if (!accountId) {
-    try {
-      const accountResponse = await fetch(
-        `https://api.lightspeedapp.com/API/V3/Account.json`,
-        {
-          headers: { Authorization: `Bearer ${tokens.access_token}` },
-        },
-      );
-      if (accountResponse.ok) {
-        const data = await accountResponse.json();
-        accountId = data?.Account?.accountID ?? null;
-      }
-    } catch (err) {
-      console.error("[Lightspeed Callback] Failed to fetch account ID:", err);
+  // 4. Resolve the account from the access token, never callback parameters
+  let accountId: string | null = null;
+  try {
+    const accountResponse = await fetch(
+      "https://api.lightspeedapp.com/API/V3/Account.json",
+      {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
+      },
+    );
+    if (accountResponse.ok) {
+      const data = await accountResponse.json();
+      accountId = data?.Account?.accountID ?? null;
     }
+  } catch (err) {
+    console.error("[Lightspeed Callback] Failed to fetch account ID:", err);
+  }
+
+  if (!accountId) {
+    const errorResponse = NextResponse.redirect(
+      new URL("/protected?error=lightspeed_account_lookup_failed", baseUrl),
+    );
+    clearOAuthCookies(errorResponse);
+    return errorResponse;
   }
 
   // 5. Store tokens via SECURITY DEFINER function (encrypts in DB)
@@ -152,17 +157,15 @@ export async function GET(request: NextRequest) {
   }
 
   // 6. Sync account ID to shops table (needs service client — shops UPDATE is owner-only)
-  if (accountId) {
-    const { error: shopUpdateError } = await serviceClient
-      .from("shops")
-      .update({ lightspeed_account_id: accountId })
-      .eq("id", shopId);
-    if (shopUpdateError) {
-      console.error(
-        "[Lightspeed Callback] Failed to sync account ID to shop:",
-        shopUpdateError,
-      );
-    }
+  const { error: shopUpdateError } = await serviceClient
+    .from("shops")
+    .update({ lightspeed_account_id: accountId })
+    .eq("id", shopId);
+  if (shopUpdateError) {
+    console.error(
+      "[Lightspeed Callback] Failed to sync account ID to shop:",
+      shopUpdateError,
+    );
   }
 
   // 7. Redirect to protected page, clear OAuth cookies
