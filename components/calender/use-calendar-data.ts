@@ -96,7 +96,8 @@ export function useCalendarData(
   calendarHours: CalendarHours = DEFAULT_CALENDAR_HOURS,
 ): UseCalendarDataReturn {
   const [existingWorkorderIds, setExistingWorkorderIds] = useState<Set<string>>(new Set());
-  const [scheduledJobs, setScheduledJobs] = useState<ScheduledJob[]>([]);
+  const [committedScheduledJobs, setCommittedScheduledJobs] = useState<ScheduledJob[]>([]);
+  const [pendingScheduledJobs, setPendingScheduledJobs] = useState<ScheduledJob[]>([]);
   const [scheduledWorkOrders, setScheduledWorkOrders] = useState<
     Record<string, LightspeedWorkOrder>
   >({});
@@ -111,6 +112,20 @@ export function useCalendarData(
   const [workOrderStatusMap, setWorkOrderStatusMap] = useState<WorkOrderStatusMap>({});
   const [currentDate, setCurrentDate] = useState(new Date());
   const [workOrdersDate, setWorkOrdersDate] = useState(new Date());
+  const scheduledJobs = useMemo(
+    () => [
+      ...committedScheduledJobs,
+      ...pendingScheduledJobs.filter(
+        (pending) =>
+          pending.shop_id === activeShop?.id &&
+          pending.date === formatLocalDate(currentDate) &&
+          !committedScheduledJobs.some(
+            (job) => job.job.workorder_id === pending.job.workorder_id,
+          ),
+      ),
+    ],
+    [activeShop?.id, committedScheduledJobs, currentDate, pendingScheduledJobs],
+  );
   const [activeDragOverlay, setActiveDragOverlay] = useState<DragOverlayData | null>(null);
   const [isDraggingScheduledJob, setIsDraggingScheduledJob] = useState(false);
   const workingMechanics = useMemo(
@@ -181,7 +196,7 @@ export function useCalendarData(
       .then(([mechanicsData, , scheduledJobsData]) => {
         if (cancelled) return;
         setAllMechanics(mechanicsData);
-        setScheduledJobs(scheduledJobsData);
+        setCommittedScheduledJobs(scheduledJobsData);
       })
       .catch(console.error)
       .finally(() => {
@@ -305,14 +320,14 @@ export function useCalendarData(
         .then(setExistingWorkorderIds)
         .catch(console.error);
       getScheduledJobs(formatLocalDate(currentDateRef.current))
-        .then(setScheduledJobs)
+        .then(setCommittedScheduledJobs)
         .catch(console.error);
     });
 
     const scheduledJobsSubscription = subscribeToScheduledJobs(activeShop.id, (payload) => {
       console.log("Scheduled jobs changed:", payload);
       getScheduledJobs(formatLocalDate(currentDateRef.current))
-        .then(setScheduledJobs)
+        .then(setCommittedScheduledJobs)
         .catch(console.error);
     });
 
@@ -465,7 +480,9 @@ export function useCalendarData(
       if (!scheduledJob) return; // Lightspeed WOs can't be unscheduled — no-op
 
       // Optimistically remove from the grid
-      setScheduledJobs((prev) => prev.filter((sj) => sj.id !== scheduledJob.id));
+      setCommittedScheduledJobs((prev) =>
+        prev.filter((sj) => sj.id !== scheduledJob.id),
+      );
       try {
         // Every local job is the scheduling record for a Lightspeed work order.
         // Delete it directly and let the FK cascade remove scheduled_jobs. This
@@ -478,7 +495,7 @@ export function useCalendarData(
         });
       } catch (error) {
         console.error("Error unscheduling job:", error);
-        getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+        getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
         alert("Failed to unschedule job. Please try again.");
       }
       return;
@@ -513,76 +530,142 @@ export function useCalendarData(
       const hookIn =
         workorder.hookIn || `Work Order #${workorder.workorderID}`;
 
-      try {
-        const details = await getWorkOrderDetails(
-          activeShop!.id,
-          String(workorder.workorderID),
-        );
-        const duration = details.workOrder
-          ? labourDollarsToDurationHours(details.workOrder.totals.labour)
-          : 1;
-
-        // Try to create a local job — if it already exists (unique constraint),
-        // find and reuse the existing one.
-        let jobRecord: Job;
-        try {
-          jobRecord = await createJob({
-            shop_id: activeShop!.id,
-            workorder_id: String(workorder.workorderID),
-            time_in: workorder.timeIn,
-            eta_out: workorder.etaOut,
-            customer_id: customerName,
-            hook_in: hookIn,
-            workorder_status_id: workorder.workorderStatusID,
-            sale_id: workorder.saleID || "0",
-            sale_line_id: workorder.saleLineID || "0",
-            duration,
-          });
-        } catch (err) {
-          // Unique constraint violation — job already exists, find it
-          const existing = await getJobByWorkorderId(String(workorder.workorderID));
-          if (!existing) throw err;
-          jobRecord = existing;
-          if (jobRecord.duration !== duration) {
-            jobRecord = await updateJob(jobRecord.id, { duration });
-          }
-        }
-
-        // Conflict check
-        const conflicts = getSchedulingConflicts(
-          jobRecord,
-          mechanicIndex,
-          timeSlot,
-          scheduledJobs,
-          mechanicsList,
-          calendarHours,
-        );
-        if (conflicts.length > 0) {
-          alert(`Cannot schedule job: ${conflicts.join(", ")}`);
-          return;
-        }
-
-        // Create scheduled job
-        await createScheduledJob({
-          job_id: jobRecord.id,
-          shop_id: activeShop!.id,
-          mechanic_id: mechanicsList[mechanicIndex].id,
-          time_slot: timeSlot,
-          date: dateString,
-        });
-
-        // Re-fetch scheduled jobs to reconcile — realtime subscription will also fire.
-        // Add workorder_id to existing set locally so the sidebar filters it out
-        // without needing a full jobs re-fetch.
-        getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-        setExistingWorkorderIds((prev) =>
-          new Set(prev).add(String(workorder.workorderID))
-        );
-      } catch (error) {
-        console.error("Error scheduling Lightspeed work order:", error);
-        getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-        alert("Failed to schedule job. Please try again.");
+      const workorderId = String(workorder.workorderID);
+      const shopId = activeShop!.id;
+      const now = new Date().toISOString();
+      const optimisticJob: Job = {
+        id: `optimistic-job-${crypto.randomUUID()}`,
+        shop_id: shopId,
+        workorder_id: workorderId,
+        time_in: workorder.timeIn,
+        eta_out: workorder.etaOut,
+        customer_id: customerName,
+        hook_in: hookIn,
+        workorder_status_id: workorder.workorderStatusID,
+        sale_id: workorder.saleID || "0",
+        sale_line_id: workorder.saleLineID || "0",
+        duration: 1,
+        created_at: now,
+        updated_at: now,
+      };
+      const optimisticScheduledJob: ScheduledJob = {
+        id: `optimistic-scheduled-${crypto.randomUUID()}`,
+        job_id: optimisticJob.id,
+        shop_id: shopId,
+        mechanic_id: targetMechanic.id,
+        time_slot: timeSlot,
+        date: dateString,
+        created_at: now,
+        updated_at: now,
+        job: optimisticJob,
+        mechanic: targetMechanic,
+      };
+      const immediateConflicts = getSchedulingConflicts(
+        optimisticJob,
+        mechanicIndex,
+        timeSlot,
+        scheduledJobs,
+        mechanicsList,
+        calendarHours,
+      );
+      if (immediateConflicts.length > 0) {
+        alert(`Cannot schedule job: ${immediateConflicts.join(", ")}`);
+        return;
       }
+
+      setPendingScheduledJobs((current) => [...current, optimisticScheduledJob]);
+      setScheduledWorkOrders((current) => ({
+        ...current,
+        [workorderId]: workorder,
+      }));
+      setExistingWorkorderIds((current) => new Set(current).add(workorderId));
+
+      void (async () => {
+        let createdJobId: string | null = null;
+        try {
+          const details = await getWorkOrderDetails(shopId, workorderId);
+          const duration = details.workOrder
+            ? labourDollarsToDurationHours(details.workOrder.totals.labour)
+            : 1;
+          const jobWithDuration = { ...optimisticJob, duration };
+
+          const conflicts = getSchedulingConflicts(
+            jobWithDuration,
+            mechanicIndex,
+            timeSlot,
+            scheduledJobs,
+            mechanicsList,
+            calendarHours,
+          );
+          if (conflicts.length > 0) {
+            throw new Error(`Cannot schedule job: ${conflicts.join(", ")}`);
+          }
+
+          // Try to create a local job — if it already exists (unique constraint),
+          // find and reuse the existing one.
+          let jobRecord: Job;
+          try {
+            jobRecord = await createJob({
+              shop_id: shopId,
+              workorder_id: workorderId,
+              time_in: workorder.timeIn,
+              eta_out: workorder.etaOut,
+              customer_id: customerName,
+              hook_in: hookIn,
+              workorder_status_id: workorder.workorderStatusID,
+              sale_id: workorder.saleID || "0",
+              sale_line_id: workorder.saleLineID || "0",
+              duration,
+            });
+            createdJobId = jobRecord.id;
+          } catch (err) {
+            const existing = await getJobByWorkorderId(workorderId);
+            if (!existing) throw err;
+            jobRecord = existing;
+            if (jobRecord.duration !== duration) {
+              jobRecord = await updateJob(jobRecord.id, { duration });
+            }
+          }
+
+          const savedScheduledJob = await createScheduledJob({
+            job_id: jobRecord.id,
+            shop_id: shopId,
+            mechanic_id: targetMechanic.id,
+            time_slot: timeSlot,
+            date: dateString,
+          });
+          if (
+            activeShopIdRef.current === shopId &&
+            formatLocalDate(currentDateRef.current) === dateString
+          ) {
+            setCommittedScheduledJobs((current) => [
+              ...current.filter(
+                (job) => job.job.workorder_id !== savedScheduledJob.job.workorder_id,
+              ),
+              savedScheduledJob,
+            ]);
+          }
+        } catch (error) {
+          console.error("Error scheduling Lightspeed work order:", error);
+          if (createdJobId) deleteJob(createdJobId).catch(console.error);
+          if (activeShopIdRef.current === shopId) {
+            setExistingWorkorderIds((current) => {
+              const next = new Set(current);
+              next.delete(workorderId);
+              return next;
+            });
+          }
+          alert(
+            error instanceof Error && error.message.startsWith("Cannot schedule job:")
+              ? error.message
+              : "Failed to schedule job. Please try again.",
+          );
+        } finally {
+          setPendingScheduledJobs((current) =>
+            current.filter((job) => job.id !== optimisticScheduledJob.id),
+          );
+        }
+      })();
       return;
     }
 
@@ -610,7 +693,7 @@ export function useCalendarData(
 
     try {
       // Optimistically move the scheduled job in local state
-      setScheduledJobs((prev) =>
+      setCommittedScheduledJobs((prev) =>
         prev.map((sj) =>
           sj.id === scheduledJob.id
             ? { ...sj, mechanic_id: mechanicsList[mechanicIndex].id, time_slot: timeSlot }
@@ -623,7 +706,7 @@ export function useCalendarData(
       });
     } catch (error) {
       console.error("Error moving scheduled job:", error);
-      getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
       alert("Failed to move scheduled job. Please try again.");
     }
   };
@@ -637,7 +720,9 @@ export function useCalendarData(
     const dateString = formatLocalDate(currentDate);
     const scheduledJob = scheduledJobs.find((sj) => sj.id === scheduledJobId);
 
-    setScheduledJobs((prev) => prev.filter((sj) => sj.id !== scheduledJobId));
+    setCommittedScheduledJobs((prev) =>
+      prev.filter((sj) => sj.id !== scheduledJobId),
+    );
     try {
       if (scheduledJob) {
         await deleteJob(scheduledJob.job.id);
@@ -651,7 +736,7 @@ export function useCalendarData(
       }
     } catch (error) {
       console.error("Error removing scheduled job:", error);
-      getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
       alert("Failed to remove scheduled job. Please try again.");
     }
   };
@@ -682,7 +767,7 @@ export function useCalendarData(
     }
 
     const dateString = formatLocalDate(currentDate);
-    setScheduledJobs((previous) =>
+    setCommittedScheduledJobs((previous) =>
       previous.map((item) =>
         item.id === scheduledJobId
           ? { ...item, job: { ...item.job, duration } }
@@ -695,7 +780,7 @@ export function useCalendarData(
       return true;
     } catch (error) {
       console.error("Error resizing scheduled job:", error);
-      getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
       alert("Failed to resize job. Please try again.");
       return false;
     }

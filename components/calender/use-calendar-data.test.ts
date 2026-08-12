@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getSchedulingConflicts: vi.fn(),
   getWorkOrdersByDate: vi.fn(),
   getWorkOrdersByIds: vi.fn(),
+  getWorkOrderDetails: vi.fn(),
   getWorkorderStatuses: vi.fn(),
 }));
 
@@ -45,6 +46,7 @@ vi.mock("@/lib/database/calendar", () => ({
 vi.mock("@/lib/actions/light-speed", () => ({
   getWorkOrdersByDate: mocks.getWorkOrdersByDate,
   getWorkOrdersByIds: mocks.getWorkOrdersByIds,
+  getWorkOrderDetails: mocks.getWorkOrderDetails,
   getWorkorderStatuses: mocks.getWorkorderStatuses,
 }));
 
@@ -199,5 +201,165 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.deleteJob).toHaveBeenCalledWith("job-1");
     expect(mocks.deleteScheduledJob).not.toHaveBeenCalled();
     expect(result.current.scheduledJobs).toEqual([]);
+  });
+
+  it("shows a dropped work order immediately and reconciles the saved record", async () => {
+    const mechanic = {
+      id: "mechanic-1",
+      shop_id: "shop-1",
+      profile_id: "profile-1",
+      name: "Alex",
+      avatar: "",
+      specialty: "",
+      is_active: true,
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+    };
+    const workOrder = {
+      workorderID: "456",
+      timeIn: "2099-01-01T09:00:00Z",
+      etaOut: "2099-01-01T10:00:00Z",
+      note: "",
+      hookIn: "Brake service",
+      warranty: "false",
+      archived: "false",
+      customerID: "customer-1",
+      employeeID: "employee-1",
+      serializedID: "serialized-1",
+      shopID: "shop-1",
+      workorderStatusID: "status-1",
+      Customer: { customerID: "customer-1", firstName: "Sam", lastName: "Lee" },
+    };
+    let resolveDetails!: (value: { workOrder: null }) => void;
+
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDetails = resolve;
+      }),
+    );
+    const savedJob = {
+      id: "job-456",
+      shop_id: "shop-1",
+      workorder_id: "456",
+      time_in: workOrder.timeIn,
+      eta_out: workOrder.etaOut,
+      customer_id: "Sam Lee",
+      hook_in: "Brake service",
+      workorder_status_id: "status-1",
+      sale_id: "0",
+      sale_line_id: "0",
+      duration: 1,
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+    };
+    const savedScheduledJob = {
+      id: "scheduled-456",
+      job_id: savedJob.id,
+      shop_id: "shop-1",
+      mechanic_id: mechanic.id,
+      time_slot: 40,
+      date: expect.any(String),
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+      job: savedJob,
+      mechanic,
+    };
+    mocks.createJob.mockResolvedValue(savedJob);
+    mocks.createScheduledJob.mockResolvedValue(savedScheduledJob);
+
+    const activeShop = { id: "shop-1" };
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
+
+    act(() => {
+      result.current.handleDragEnd({
+        active: { id: "ls-456", data: { current: { workorder: workOrder } } },
+        over: { id: "slot-0-40" },
+      } as never);
+    });
+
+    await waitFor(() => {
+      expect(result.current.scheduledJobs[0]?.job.workorder_id).toBe("456");
+      expect(result.current.scheduledJobs[0]?.id).toMatch(/^optimistic-scheduled-/);
+      expect(result.current.workOrders).toEqual([]);
+    });
+    expect(mocks.createJob).not.toHaveBeenCalled();
+
+    act(() => resolveDetails({ workOrder: null }));
+
+    await waitFor(() => {
+      expect(result.current.scheduledJobs).toHaveLength(1);
+      expect(result.current.scheduledJobs[0]?.id).toBe("scheduled-456");
+    });
+  });
+
+  it("rolls back the optimistic work order when scheduling fails", async () => {
+    const mechanic = {
+      id: "mechanic-1",
+      shop_id: "shop-1",
+      profile_id: "profile-1",
+      name: "Alex",
+      avatar: "",
+      specialty: "",
+      is_active: true,
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+    };
+    const workOrder = {
+      workorderID: "789",
+      timeIn: "2099-01-01T09:00:00Z",
+      etaOut: "2099-01-01T10:00:00Z",
+      note: "",
+      warranty: "false",
+      archived: "false",
+      customerID: "customer-1",
+      employeeID: "employee-1",
+      serializedID: "serialized-1",
+      shopID: "shop-1",
+      workorderStatusID: "status-1",
+    };
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockResolvedValue({ workOrder: null });
+    mocks.createJob.mockResolvedValue({
+      id: "job-789",
+      shop_id: "shop-1",
+      workorder_id: "789",
+      time_in: workOrder.timeIn,
+      eta_out: workOrder.etaOut,
+      customer_id: "Customer #customer-1",
+      hook_in: "Work Order #789",
+      workorder_status_id: "status-1",
+      sale_id: "0",
+      sale_line_id: "0",
+      duration: 1,
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+    });
+    mocks.createScheduledJob.mockRejectedValue(new Error("insert failed"));
+    mocks.deleteJob.mockResolvedValue(undefined);
+    vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const activeShop = { id: "shop-1" };
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
+
+    act(() => {
+      result.current.handleDragEnd({
+        active: { id: "ls-789", data: { current: { workorder: workOrder } } },
+        over: { id: "slot-0-40" },
+      } as never);
+    });
+
+    await waitFor(() => {
+      expect(mocks.deleteJob).toHaveBeenCalledWith("job-789");
+      expect(result.current.scheduledJobs).toEqual([]);
+      expect(result.current.workOrders).toEqual([workOrder]);
+    });
   });
 });
