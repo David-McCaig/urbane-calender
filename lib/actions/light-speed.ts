@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getValidAccessToken, getLightspeedApiConfig } from "@/lib/lightspeed/api";
 import {
@@ -278,6 +278,10 @@ export async function initiateLightspeedAuth() {
   }
 
   const state = randomBytes(16).toString("hex");
+  const codeVerifier = randomBytes(48).toString("base64url");
+  const codeChallenge = createHash("sha256")
+    .update(codeVerifier)
+    .digest("base64url");
 
   const cookieStore = await cookies();
   cookieStore.set("lightspeed_oauth_state", state, {
@@ -294,6 +298,13 @@ export async function initiateLightspeedAuth() {
     path: "/",
     maxAge: 600, // 10 minutes
   });
+  cookieStore.set("lightspeed_oauth_code_verifier", codeVerifier, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 600, // 10 minutes
+  });
 
   const clientId = process.env.LIGHTSPEED_CLIENT_ID;
 
@@ -302,7 +313,9 @@ export async function initiateLightspeedAuth() {
     `?response_type=code` +
     `&client_id=${clientId}` +
     `&scope=employee:workbench+employee:inventory_read` +
-    `&state=${state}`;
+    `&state=${state}` +
+    `&code_challenge=${codeChallenge}` +
+    `&code_challenge_method=S256`;
 
   redirect(authUrl);
 }

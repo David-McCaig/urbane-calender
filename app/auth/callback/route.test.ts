@@ -49,7 +49,7 @@ describe("Lightspeed OAuth callback", () => {
       {
         headers: {
           cookie:
-            "lightspeed_oauth_state=state-1; lightspeed_oauth_shop_id=shop-1",
+            "lightspeed_oauth_state=state-1; lightspeed_oauth_shop_id=shop-1; lightspeed_oauth_code_verifier=verifier-1",
         },
       },
     );
@@ -60,5 +60,29 @@ describe("Lightspeed OAuth callback", () => {
       "https://urbane.example/protected?error=lightspeed_unauthorized_shop",
     );
     expect(mocks.createServiceClient).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string),
+    ).toMatchObject({ code_verifier: "verifier-1" });
+  });
+
+  it("rejects a callback without a PKCE verifier before token exchange", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new NextRequest(
+      "https://urbane.example/auth/callback?code=code-1&state=state-1",
+      {
+        headers: {
+          cookie: "lightspeed_oauth_state=state-1; lightspeed_oauth_shop_id=shop-1",
+        },
+      },
+    );
+
+    const response = await GET(request);
+
+    expect(response.headers.get("location")).toBe(
+      "https://urbane.example/protected?error=lightspeed_invalid_pkce",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

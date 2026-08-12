@@ -21,6 +21,17 @@ export async function GET(request: NextRequest) {
     return errorResponse;
   }
 
+  const codeVerifier = request.cookies.get(
+    "lightspeed_oauth_code_verifier",
+  )?.value;
+  if (!codeVerifier) {
+    const errorResponse = NextResponse.redirect(
+      new URL("/protected?error=lightspeed_invalid_pkce", baseUrl),
+    );
+    clearOAuthCookies(errorResponse);
+    return errorResponse;
+  }
+
   // 2. Exchange authorization code for tokens
   const tokenResponse = await fetch(
     "https://cloud.lightspeedapp.com/auth/oauth/token",
@@ -31,6 +42,7 @@ export async function GET(request: NextRequest) {
         client_id: process.env.LIGHTSPEED_CLIENT_ID,
         client_secret: process.env.LIGHTSPEED_CLIENT_SECRET,
         code,
+        code_verifier: codeVerifier,
         grant_type: "authorization_code",
       }),
     },
@@ -169,4 +181,8 @@ export async function GET(request: NextRequest) {
 function clearOAuthCookies(response: NextResponse) {
   response.cookies.set("lightspeed_oauth_state", "", { maxAge: 0, path: "/" });
   response.cookies.set("lightspeed_oauth_shop_id", "", { maxAge: 0, path: "/" });
+  response.cookies.set("lightspeed_oauth_code_verifier", "", {
+    maxAge: 0,
+    path: "/",
+  });
 }
