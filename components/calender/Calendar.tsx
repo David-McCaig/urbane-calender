@@ -6,6 +6,7 @@ import {
   type CollisionDetection,
   DndContext,
   DragOverlay,
+  type Modifier,
   pointerWithin,
   rectIntersection,
 } from "@dnd-kit/core";
@@ -21,6 +22,19 @@ import {
   WorkOrderDetailsDialog,
   type WorkOrderDetailsSelection,
 } from "./work-order-details-dialog";
+
+const alignOverlayTopToPointer: Modifier = ({
+  activatorEvent,
+  activeNodeRect,
+  transform,
+}) => {
+  if (!(activatorEvent instanceof PointerEvent) || !activeNodeRect) return transform;
+
+  return {
+    ...transform,
+    y: transform.y + activatorEvent.clientY - activeNodeRect.top,
+  };
+};
 
 export default function Calendar() {
   const { activeShop, isLoading: shopLoading } = useActiveShop();
@@ -160,7 +174,7 @@ export default function Calendar() {
           }
         />
 
-        <DragOverlay>
+        <DragOverlay modifiers={[alignOverlayTopToPointer]}>
           {activeDragOverlay ? (
             <div className="p-3 bg-blue-100 border-2 border-blue-300 rounded-lg shadow-lg">
               <div className="font-medium text-sm text-blue-900">
