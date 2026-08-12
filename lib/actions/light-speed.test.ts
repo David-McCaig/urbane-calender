@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "crypto";
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   cookies: vi.fn(),
+  cookieSet: vi.fn(),
   redirect: vi.fn(),
   getLightspeedApiConfig: vi.fn(),
   getValidAccessToken: vi.fn(),
@@ -42,8 +44,9 @@ describe("initiateLightspeedAuth", () => {
       },
       from: vi.fn().mockReturnValue({ select }),
     });
-    mocks.cookies.mockResolvedValue({ set: vi.fn() });
+    mocks.cookies.mockResolvedValue({ set: mocks.cookieSet });
     mocks.redirect.mockReset();
+    mocks.cookieSet.mockReset();
   });
 
   afterEach(() => {
@@ -61,6 +64,23 @@ describe("initiateLightspeedAuth", () => {
       "employee:workbench",
       "employee:inventory_read",
     ]);
+  });
+
+  it("uses an S256 PKCE challenge derived from the stored verifier", async () => {
+    await initiateLightspeedAuth();
+
+    const verifierCookie = mocks.cookieSet.mock.calls.find(
+      ([name]: [string]) => name === "lightspeed_oauth_code_verifier",
+    );
+    const verifier = verifierCookie?.[1];
+    const redirectUrl = new URL(mocks.redirect.mock.calls[0][0]);
+
+    expect(verifier).toMatch(/^[A-Za-z0-9_-]{64}$/);
+    expect(verifierCookie?.[2]).toMatchObject({ path: "/auth/callback" });
+    expect(redirectUrl.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(redirectUrl.searchParams.get("code_challenge")).toBe(
+      createHash("sha256").update(verifier).digest("base64url"),
+    );
   });
 
   it("rejects non-owners before redirecting to Lightspeed", async () => {
