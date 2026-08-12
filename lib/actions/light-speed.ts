@@ -266,6 +266,17 @@ export async function initiateLightspeedAuth() {
     redirect("/onboarding");
   }
 
+  const { data: membership } = await supabase
+    .from("user_shop_memberships")
+    .select("role")
+    .eq("shop_id", shopId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membership?.role !== "owner") {
+    throw new Error("Only shop owners can connect Lightspeed");
+  }
+
   const state = randomBytes(16).toString("hex");
 
   const cookieStore = await cookies();
