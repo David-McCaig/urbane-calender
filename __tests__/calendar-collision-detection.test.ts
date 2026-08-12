@@ -15,4 +15,24 @@ describe("isVisibleDropTarget", () => {
   it("rejects pointer-only slot filtering without pointer coordinates", () => {
     expect(isVisibleDropTarget("slot-0-32", null, grid)).toBe(false);
   });
+
+  it("accepts a keyboard target intersecting the visible mechanic grid", () => {
+    expect(
+      isVisibleDropTarget(
+        "slot-0-32",
+        { left: 650, right: 750, top: 300, bottom: 320 },
+        grid,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a keyboard target clipped beneath the Work Orders panel", () => {
+    expect(
+      isVisibleDropTarget(
+        "slot-4-32",
+        { left: 750, right: 850, top: 300, bottom: 320 },
+        grid,
+      ),
+    ).toBe(false);
+  });
 });

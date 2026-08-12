@@ -62,13 +62,11 @@ export default function Calendar() {
   const contentScrollRef = useRef<HTMLDivElement>(null);
   const collisionDetection: CollisionDetection = (args) => {
     const pointer = args.pointerCoordinates;
-
-    if (!pointer) return rectIntersection(args);
-
     const grid = contentScrollRef.current?.getBoundingClientRect();
+    const collisions = pointer ? pointerWithin(args) : rectIntersection(args);
 
-    return pointerWithin(args).filter(({ id }) =>
-      isVisibleDropTarget(id, pointer, grid),
+    return collisions.filter(({ id }) =>
+      isVisibleDropTarget(id, pointer ?? args.droppableRects.get(id) ?? null, grid),
     );
   };
 
