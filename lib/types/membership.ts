@@ -3,6 +3,8 @@ export type MembershipRole = 'owner' | 'manager' | 'mechanic' | 'sales';
 export const canEditCalendar = (role: MembershipRole | null) =>
   role === 'owner' || role === 'manager' || role === 'mechanic';
 
+export const canViewMembers = canEditCalendar;
+
 export interface UserShopMembership {
   id: string;
   user_id: string;

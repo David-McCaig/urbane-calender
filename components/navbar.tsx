@@ -4,14 +4,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShopSwitcher } from '@/components/shop-switcher';
 import { LogoutButton } from '@/components/logout-button';
+import { useActiveShop } from '@/lib/context/shop-context';
+import { canViewMembers } from '@/lib/types/membership';
 import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const pathname = usePathname();
+  const { role } = useActiveShop();
 
   const links = [
     { href: '/protected', label: 'Calendar' },
-    { href: '/protected/members', label: 'Members' },
+    ...(canViewMembers(role)
+      ? [{ href: '/protected/members', label: 'Members' }]
+      : []),
     { href: '/protected/integrations', label: 'Integrations' },
   ];
 

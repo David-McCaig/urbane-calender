@@ -7,7 +7,11 @@ import {
   getShopInvitations,
 } from '@/lib/actions/membership';
 import { MembersClient } from './members-client';
-import type { MembershipRole, MemberRow } from '@/lib/types/membership';
+import {
+  canViewMembers,
+  type MembershipRole,
+  type MemberRow,
+} from '@/lib/types/membership';
 
 export default async function MembersPage() {
   let shopId: string | null;
@@ -24,9 +28,13 @@ export default async function MembersPage() {
     redirect('/onboarding');
   }
 
-  // Get current user's role, all members, and invitations via shared helpers
-  const [currentRole, members, invitations] = await Promise.all([
-    getCurrentUserRole(),
+  const currentRole = await getCurrentUserRole();
+  if (!canViewMembers(currentRole)) {
+    redirect('/protected');
+  }
+
+  // Get all members and invitations after authorization.
+  const [members, invitations] = await Promise.all([
     getShopMembers(),
     getShopInvitations(),
   ]);
