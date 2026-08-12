@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
+  type CollisionDetection,
   DndContext,
   DragOverlay,
   pointerWithin,
@@ -57,6 +58,22 @@ export default function Calendar() {
   // Refs for scroll syncing
   const headerScrollRef = useRef<HTMLDivElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  const collisionDetection: CollisionDetection = (args) => {
+    const pointer = args.pointerCoordinates;
+    const grid = contentScrollRef.current?.getBoundingClientRect();
+
+    return pointerWithin(args).filter(({ id }) =>
+      !id.toString().startsWith("slot-") ||
+      Boolean(
+        pointer &&
+          grid &&
+          pointer.x >= grid.left &&
+          pointer.x <= grid.right &&
+          pointer.y >= grid.top &&
+          pointer.y <= grid.bottom,
+      ),
+    );
+  };
 
   // Loading state — shop context still resolving
   if (shopLoading) {
@@ -94,7 +111,7 @@ export default function Calendar() {
 
   return (
     <DndContext
-      collisionDetection={pointerWithin}
+      collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
