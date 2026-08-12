@@ -3,11 +3,14 @@
 import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
+  type CollisionDetection,
   DndContext,
   DragOverlay,
-  closestCenter,
+  pointerWithin,
+  rectIntersection,
 } from "@dnd-kit/core";
 import { useActiveShop } from "@/lib/context/shop-context";
+import { isVisibleDropTarget } from "@/lib/calendar/collision-detection";
 import { DEFAULT_CALENDAR_HOURS } from "@/lib/calendar/slots";
 import { useCalendarData } from "./use-calendar-data";
 import { CalendarGrid } from "./calendar-grid";
@@ -57,6 +60,15 @@ export default function Calendar() {
   // Refs for scroll syncing
   const headerScrollRef = useRef<HTMLDivElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  const collisionDetection: CollisionDetection = (args) => {
+    const pointer = args.pointerCoordinates;
+    const grid = contentScrollRef.current?.getBoundingClientRect();
+    const collisions = pointer ? pointerWithin(args) : rectIntersection(args);
+
+    return collisions.filter(({ id }) =>
+      isVisibleDropTarget(id, pointer ?? args.droppableRects.get(id) ?? null, grid),
+    );
+  };
 
   // Loading state — shop context still resolving
   if (shopLoading) {
@@ -94,7 +106,7 @@ export default function Calendar() {
 
   return (
     <DndContext
-      collisionDetection={closestCenter}
+      collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
