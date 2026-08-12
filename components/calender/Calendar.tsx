@@ -7,6 +7,7 @@ import {
   DndContext,
   DragOverlay,
   pointerWithin,
+  rectIntersection,
 } from "@dnd-kit/core";
 import { useActiveShop } from "@/lib/context/shop-context";
 import { isVisibleDropTarget } from "@/lib/calendar/collision-detection";
@@ -61,6 +62,9 @@ export default function Calendar() {
   const contentScrollRef = useRef<HTMLDivElement>(null);
   const collisionDetection: CollisionDetection = (args) => {
     const pointer = args.pointerCoordinates;
+
+    if (!pointer) return rectIntersection(args);
+
     const grid = contentScrollRef.current?.getBoundingClientRect();
 
     return pointerWithin(args).filter(({ id }) =>
