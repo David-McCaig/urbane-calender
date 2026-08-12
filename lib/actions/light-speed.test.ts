@@ -41,6 +41,13 @@ describe("initiateLightspeedAuth", () => {
     mocks.redirect.mockReset();
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    mocks.createClient.mockReset();
+    mocks.cookies.mockReset();
+    mocks.redirect.mockReset();
+  });
+
   it("requests supported read access for work orders and inventory", async () => {
     await initiateLightspeedAuth();
 
