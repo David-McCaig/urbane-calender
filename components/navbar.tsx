@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShopSwitcher } from '@/components/shop-switcher';
-import { LogoutButton } from '@/components/logout-button';
+import { AccountMenu } from '@/components/account-menu';
 import { useActiveShop } from '@/lib/context/shop-context';
 import { canViewMembers } from '@/lib/types/membership';
 import { cn } from '@/lib/utils';
 
-export function Navbar() {
+export function Navbar({ email }: { email: string }) {
   const pathname = usePathname();
   const { role } = useActiveShop();
 
@@ -41,7 +41,7 @@ export function Navbar() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <LogoutButton />
+          <AccountMenu email={email} />
         </div>
       </div>
     </nav>
