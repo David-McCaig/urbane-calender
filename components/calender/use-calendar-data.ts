@@ -156,14 +156,56 @@ export function useCalendarData(
   const activeShopIdRef = useRef(activeShop?.id ?? null);
   activeShopIdRef.current = activeShop?.id ?? null;
   const mechanicStatusRequestIdRef = useRef(0);
+  const mechanicsRequestIdRef = useRef(0);
   const existingWorkorderIdsRequestIdRef = useRef(0);
+  const scheduledJobsRequestIdRef = useRef(0);
+  const pendingWorkorderKeysRef = useRef(new Set<string>());
 
-  const refreshExistingWorkorderIds = useCallback(async (workorderIds: string[]) => {
+  const refreshExistingWorkorderIds = useCallback(async (
+    workorderIds: string[],
+    shopId: string,
+  ) => {
     const requestId = ++existingWorkorderIdsRequestIdRef.current;
     const existingIds = await getExistingWorkorderIds(workorderIds);
-    if (requestId !== existingWorkorderIdsRequestIdRef.current) return null;
+    if (
+      requestId !== existingWorkorderIdsRequestIdRef.current ||
+      activeShopIdRef.current !== shopId
+    ) {
+      return null;
+    }
     setExistingWorkorderIds(existingIds);
     return existingIds;
+  }, []);
+
+  const refreshMechanics = useCallback(async (shopId: string) => {
+    const requestId = ++mechanicsRequestIdRef.current;
+    const nextMechanics = await getMechanics();
+    if (
+      requestId !== mechanicsRequestIdRef.current ||
+      activeShopIdRef.current !== shopId
+    ) {
+      return;
+    }
+    setAllMechanics(nextMechanics);
+  }, []);
+
+  const refreshScheduledJobs = useCallback(async (date: string, shopId: string) => {
+    if (
+      activeShopIdRef.current !== shopId ||
+      formatLocalDate(currentDateRef.current) !== date
+    ) {
+      return;
+    }
+    const requestId = ++scheduledJobsRequestIdRef.current;
+    const jobs = await getScheduledJobs(date);
+    if (
+      requestId !== scheduledJobsRequestIdRef.current ||
+      activeShopIdRef.current !== shopId ||
+      formatLocalDate(currentDateRef.current) !== date
+    ) {
+      return;
+    }
+    setCommittedScheduledJobs(jobs);
   }, []);
 
   const refreshMechanicDayStatuses = useCallback(async (
@@ -199,28 +241,31 @@ export function useCalendarData(
 
     setLoadingGrid(true);
     Promise.all([
-      getMechanics(),
+      refreshMechanics(activeShop.id),
       refreshMechanicDayStatuses(dateStr, activeShop.id),
-      getScheduledJobs(dateStr),
+      refreshScheduledJobs(dateStr, activeShop.id),
     ])
-      .then(([mechanicsData, , scheduledJobsData]) => {
-        if (cancelled) return;
-        setAllMechanics(mechanicsData);
-        setCommittedScheduledJobs(scheduledJobsData);
-      })
       .catch(console.error)
       .finally(() => {
         if (!cancelled) setLoadingGrid(false);
       });
 
     getWorkorderStatuses(activeShop.id)
-      .then(setWorkOrderStatusMap)
+      .then((statuses) => {
+        if (!cancelled) setWorkOrderStatusMap(statuses);
+      })
       .catch(console.error);
 
     return () => {
       cancelled = true;
     };
-  }, [currentDate, activeShop, refreshMechanicDayStatuses]);
+  }, [
+    currentDate,
+    activeShop,
+    refreshMechanicDayStatuses,
+    refreshMechanics,
+    refreshScheduledJobs,
+  ]);
 
   // Hydrate scheduled cards with current Lightspeed data. Supabase remains
   // responsible only for placement and duration.
@@ -290,25 +335,34 @@ export function useCalendarData(
     if (!activeShop) return;
 
     const workOrdersDateStr = formatLocalDate(workOrdersDate);
+    let cancelled = false;
 
     setLoadingWorkOrders(true);
     getWorkOrdersByDate(activeShop.id, workOrdersDateStr)
       .then(async (orders) => {
+        if (cancelled) return;
         setAllWorkOrders(orders);
         const displayedIds = orders.map((wo) => String(wo.workorderID));
         workOrderIdsRef.current = displayedIds;
-        const existingIds = await refreshExistingWorkorderIds(displayedIds);
-        if (!existingIds) return;
+        const existingIds = await refreshExistingWorkorderIds(displayedIds, activeShop.id);
+        if (cancelled || !existingIds) return;
         setWorkOrders(
           orders.filter((wo) => !existingIds.has(String(wo.workorderID)))
         );
       })
       .catch((err) => {
+        if (cancelled) return;
         console.error("Error fetching work orders:", err);
         setAllWorkOrders([]);
         setWorkOrders([]);
       })
-      .finally(() => setLoadingWorkOrders(false));
+      .finally(() => {
+        if (!cancelled) setLoadingWorkOrders(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [workOrdersDate, activeShop, refreshExistingWorkorderIds]);
 
   // Keep workOrders in sync when existingWorkorderIds or allWorkOrders change
@@ -326,22 +380,20 @@ export function useCalendarData(
 
     const jobsSubscription = subscribeToJobs(activeShop.id, (payload) => {
       console.log("Jobs changed:", payload);
-      refreshExistingWorkorderIds(workOrderIdsRef.current).catch(console.error);
-      getScheduledJobs(formatLocalDate(currentDateRef.current))
-        .then(setCommittedScheduledJobs)
-        .catch(console.error);
+      refreshExistingWorkorderIds(workOrderIdsRef.current, activeShop.id).catch(console.error);
+      const date = formatLocalDate(currentDateRef.current);
+      refreshScheduledJobs(date, activeShop.id).catch(console.error);
     });
 
     const scheduledJobsSubscription = subscribeToScheduledJobs(activeShop.id, (payload) => {
       console.log("Scheduled jobs changed:", payload);
-      getScheduledJobs(formatLocalDate(currentDateRef.current))
-        .then(setCommittedScheduledJobs)
-        .catch(console.error);
+      const date = formatLocalDate(currentDateRef.current);
+      refreshScheduledJobs(date, activeShop.id).catch(console.error);
     });
 
     const mechanicsSubscription = subscribeToMechanics(activeShop.id, (payload) => {
       console.log("Mechanics changed:", payload);
-      getMechanics().then(setAllMechanics).catch(console.error);
+      refreshMechanics(activeShop.id).catch(console.error);
     });
 
     const mechanicDayStatusesSubscription = subscribeToMechanicDayStatuses(
@@ -361,7 +413,13 @@ export function useCalendarData(
       mechanicsSubscription.unsubscribe();
       mechanicDayStatusesSubscription.unsubscribe();
     };
-  }, [activeShop, refreshExistingWorkorderIds, refreshMechanicDayStatuses]);
+  }, [
+    activeShop,
+    refreshExistingWorkorderIds,
+    refreshMechanicDayStatuses,
+    refreshMechanics,
+    refreshScheduledJobs,
+  ]);
 
   const saveMechanicDayStatuses = useCallback(async (
     selections: MechanicDaySelection[],
@@ -508,7 +566,7 @@ export function useCalendarData(
         });
       } catch (error) {
         console.error("Error unscheduling job:", error);
-        getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
+        refreshScheduledJobs(dateString, scheduledJob.shop_id).catch(console.error);
         alert("Failed to unschedule job. Please try again.");
       }
       return;
@@ -545,6 +603,8 @@ export function useCalendarData(
 
       const workorderId = String(workorder.workorderID);
       const shopId = activeShop!.id;
+      const pendingKey = `${shopId}:${workorderId}`;
+      if (pendingWorkorderKeysRef.current.has(pendingKey)) return;
       const now = new Date().toISOString();
       const optimisticJob: Job = {
         id: `optimistic-job-${crypto.randomUUID()}`,
@@ -586,6 +646,7 @@ export function useCalendarData(
         return;
       }
 
+      pendingWorkorderKeysRef.current.add(pendingKey);
       setPendingScheduledJobs((current) => [...current, optimisticScheduledJob]);
       setScheduledWorkOrders((current) => ({
         ...current,
@@ -654,6 +715,7 @@ export function useCalendarData(
             activeShopIdRef.current === shopId &&
             formatLocalDate(currentDateRef.current) === dateString
           ) {
+            scheduledJobsRequestIdRef.current += 1;
             setCommittedScheduledJobs((current) => [
               ...current.filter(
                 (job) => job.job.workorder_id !== savedScheduledJob.job.workorder_id,
@@ -682,7 +744,7 @@ export function useCalendarData(
               return next;
             });
           } else if (activeShopIdRef.current === shopId) {
-            refreshExistingWorkorderIds(workOrderIdsRef.current).catch(console.error);
+            refreshExistingWorkorderIds(workOrderIdsRef.current, shopId).catch(console.error);
           }
           alert(
             error instanceof Error && error.message.startsWith("Cannot schedule job:")
@@ -690,6 +752,7 @@ export function useCalendarData(
               : "Failed to schedule job. Please try again.",
           );
         } finally {
+          pendingWorkorderKeysRef.current.delete(pendingKey);
           setPendingScheduledJobs((current) =>
             current.filter((job) => job.id !== optimisticScheduledJob.id),
           );
@@ -735,7 +798,7 @@ export function useCalendarData(
       });
     } catch (error) {
       console.error("Error moving scheduled job:", error);
-      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
+      refreshScheduledJobs(dateString, scheduledJob.shop_id).catch(console.error);
       alert("Failed to move scheduled job. Please try again.");
     }
   };
@@ -768,7 +831,7 @@ export function useCalendarData(
       }
     } catch (error) {
       console.error("Error removing scheduled job:", error);
-      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
+      refreshScheduledJobs(dateString, scheduledJob?.shop_id ?? activeShop!.id).catch(console.error);
       alert("Failed to remove scheduled job. Please try again.");
     }
   };
@@ -814,7 +877,7 @@ export function useCalendarData(
       return true;
     } catch (error) {
       console.error("Error resizing scheduled job:", error);
-      getScheduledJobs(dateString).then(setCommittedScheduledJobs).catch(console.error);
+      refreshScheduledJobs(dateString, scheduledJob.shop_id).catch(console.error);
       alert("Failed to resize job. Please try again.");
       return false;
     }

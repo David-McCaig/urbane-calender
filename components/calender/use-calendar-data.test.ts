@@ -113,6 +113,14 @@ function dropWorkOrder(workorder: ReturnType<typeof makeWorkOrder>) {
   } as never;
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 describe("useCalendarData hydration cleanup", () => {
   let jobsCallback: (() => void) | undefined;
   let mechanicDayStatusCallback: (() => void) | undefined;
@@ -507,5 +515,67 @@ describe("useCalendarData hydration cleanup", () => {
       expect(result.current.workOrders).toEqual([]);
     });
     expect(mocks.deleteJob).not.toHaveBeenCalled();
+  });
+
+  it("ignores an older scheduled-jobs refresh that finishes last", async () => {
+    const stale = deferred<unknown[]>();
+    const newerJob = { id: "scheduled-new", job: { id: "job-new", workorder_id: "new" } };
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(1));
+
+    mocks.getScheduledJobs
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce([newerJob]);
+    act(() => jobsCallback?.());
+    act(() => jobsCallback?.());
+    await waitFor(() => expect(result.current.scheduledJobs[0]?.id).toBe("scheduled-new"));
+
+    await act(async () => {
+      stale.resolve([{ id: "scheduled-stale", job: { id: "job-stale", workorder_id: "stale" } }]);
+      await stale.promise;
+    });
+
+    expect(result.current.scheduledJobs[0]?.id).toBe("scheduled-new");
+  });
+
+  it("ignores work orders returned for a date no longer displayed", async () => {
+    const stale = deferred<ReturnType<typeof makeWorkOrder>[]>();
+    const newerWorkOrder = makeWorkOrder("new");
+    mocks.getWorkOrdersByDate
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce([newerWorkOrder]);
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    act(() => result.current.setWorkOrdersDate(new Date(2099, 0, 2)));
+    await waitFor(() => expect(result.current.workOrders).toEqual([newerWorkOrder]));
+
+    await act(async () => {
+      stale.resolve([makeWorkOrder("stale")]);
+      await stale.promise;
+    });
+
+    expect(result.current.workOrders).toEqual([newerWorkOrder]);
+  });
+
+  it("starts only one save for repeated drops of the same work order", async () => {
+    const details = deferred<{ workOrder: null }>();
+    const workOrder = makeWorkOrder("duplicate");
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockReturnValue(details.promise);
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
+
+    act(() => {
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
+    });
+
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(1));
+    expect(mocks.getWorkOrderDetails).toHaveBeenCalledTimes(1);
+
+    act(() => details.resolve({ workOrder: null }));
   });
 });
