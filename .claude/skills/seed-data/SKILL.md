@@ -39,7 +39,7 @@ If empty, run the contents of `supabase/migrations/00000000000004_seed.sql`.
 Run in the SQL Editor:
 ```sql
 SELECT id, name FROM shops;
-SELECT m.name, u.email FROM mechanics m JOIN auth.users u ON u.id = m.user_id;
+SELECT sp.display_name, u.email FROM mechanics m JOIN shop_profiles sp ON sp.id = m.profile_id LEFT JOIN auth.users u ON u.id = sp.user_id;
 SELECT u.email, usm.role FROM user_shop_memberships usm JOIN auth.users u ON u.id = usm.user_id;
 ```
 
