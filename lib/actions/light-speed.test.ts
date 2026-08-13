@@ -70,7 +70,7 @@ describe("initiateLightspeedAuth", () => {
     await initiateLightspeedAuth();
 
     const verifierCookie = mocks.cookieSet.mock.calls.find(
-      ([name]: [string]) => name === "lightspeed_oauth_code_verifier",
+      ([name]) => name === "lightspeed_oauth_code_verifier",
     );
     const verifier = verifierCookie?.[1];
     const redirectUrl = new URL(mocks.redirect.mock.calls[0][0]);
