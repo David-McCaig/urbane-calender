@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getSchedulingConflicts: vi.fn(),
   getWorkOrdersByDate: vi.fn(),
   getWorkOrdersByIds: vi.fn(),
+  getWorkOrderDetails: vi.fn(),
   getWorkorderStatuses: vi.fn(),
 }));
 
@@ -45,6 +46,7 @@ vi.mock("@/lib/database/calendar", () => ({
 vi.mock("@/lib/actions/light-speed", () => ({
   getWorkOrdersByDate: mocks.getWorkOrdersByDate,
   getWorkOrdersByIds: mocks.getWorkOrdersByIds,
+  getWorkOrderDetails: mocks.getWorkOrderDetails,
   getWorkorderStatuses: mocks.getWorkorderStatuses,
 }));
 
@@ -199,5 +201,76 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.deleteJob).toHaveBeenCalledWith("job-1");
     expect(mocks.deleteScheduledJob).not.toHaveBeenCalled();
     expect(result.current.scheduledJobs).toEqual([]);
+  });
+
+  it("shows a pending placement while a work order is being scheduled", async () => {
+    const mechanic = {
+      id: "mechanic-1",
+      shop_id: "shop-1",
+      profile_id: "profile-1",
+      name: "Alex",
+      avatar: "A",
+      specialty: "Service",
+      is_active: true,
+      created_at: "",
+      updated_at: "",
+    };
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByIds.mockResolvedValue({
+      status: "ok",
+      orders: [],
+      retryAfter: null,
+      retryable: false,
+    });
+
+    let resolveDetails!: (value: { status: "unavailable"; workOrder: null }) => void;
+    mocks.getWorkOrderDetails.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDetails = resolve;
+      }),
+    );
+    mocks.createJob.mockResolvedValue({ id: "job-1", duration: 1 });
+    mocks.createScheduledJob.mockResolvedValue({});
+
+    const activeShop = { id: "shop-1" };
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.mechanics).toHaveLength(1));
+
+    let scheduling!: Promise<void>;
+    act(() => {
+      scheduling = result.current.handleDragEnd({
+        active: {
+          id: "ls-123",
+          data: {
+            current: {
+              workorder: {
+                workorderID: "123",
+                customerID: "customer-1",
+                timeIn: "",
+                etaOut: "",
+                workorderStatusID: "status-1",
+              },
+            },
+          },
+        },
+        over: { id: "slot-0-36" },
+      } as never);
+    });
+
+    expect(result.current.pendingWorkOrders).toEqual([
+      expect.objectContaining({
+        workorderId: "123",
+        mechanicId: "mechanic-1",
+        timeSlot: 36,
+      }),
+    ]);
+
+    await act(async () => {
+      resolveDetails({ status: "unavailable", workOrder: null });
+      await scheduling;
+    });
+
+    expect(result.current.pendingWorkOrders).toEqual([]);
   });
 });
