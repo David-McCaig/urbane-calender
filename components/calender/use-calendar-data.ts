@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
+import { toast } from "@/components/ui/toast";
 import {
   getExistingWorkorderIds,
   getJobByWorkorderId,
@@ -497,7 +498,7 @@ export function useCalendarData(
       } catch (error) {
         console.error("Error unscheduling job:", error);
         getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-        alert("Failed to unschedule job. Please try again.");
+        toast.add({ type: "error", description: "Failed to unschedule job. Please try again.", priority: "high" });
       }
       return;
     }
@@ -509,13 +510,13 @@ export function useCalendarData(
     const mechanicsList = mechanics;
 
     if (mechanicIndex >= mechanicsList.length) {
-      alert("Invalid mechanic selection");
+      toast.add({ type: "error", description: "Invalid mechanic selection", priority: "high" });
       return;
     }
 
     const targetMechanic = mechanicsList[mechanicIndex];
     if (!workingMechanicIds.has(targetMechanic.id)) {
-      alert(`${targetMechanic.name} is not working on this day.`);
+      toast.add({ type: "error", description: `${targetMechanic.name} is not working on this day.`, priority: "high" });
       return;
     }
 
@@ -591,7 +592,7 @@ export function useCalendarData(
           calendarHours,
         );
         if (conflicts.length > 0) {
-          alert(`Cannot schedule job: ${conflicts.join(", ")}`);
+          toast.add({ type: "error", description: `Cannot schedule job: ${conflicts.join(", ")}`, priority: "high" });
           return;
         }
 
@@ -616,7 +617,7 @@ export function useCalendarData(
       } catch (error) {
         console.error("Error scheduling Lightspeed work order:", error);
         getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-        alert("Failed to schedule job. Please try again.");
+        toast.add({ type: "error", description: "Failed to schedule job. Please try again.", priority: "high" });
       } finally {
         pendingWorkOrderIdsRef.current.delete(pendingKey);
         setPendingWorkOrders((current) =>
@@ -644,7 +645,7 @@ export function useCalendarData(
     );
 
     if (conflicts.length > 0) {
-      alert(`Cannot schedule job: ${conflicts.join(", ")}`);
+      toast.add({ type: "error", description: `Cannot schedule job: ${conflicts.join(", ")}`, priority: "high" });
       return;
     }
 
@@ -664,7 +665,7 @@ export function useCalendarData(
     } catch (error) {
       console.error("Error moving scheduled job:", error);
       getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-      alert("Failed to move scheduled job. Please try again.");
+      toast.add({ type: "error", description: "Failed to move scheduled job. Please try again.", priority: "high" });
     }
   };
 
@@ -692,7 +693,7 @@ export function useCalendarData(
     } catch (error) {
       console.error("Error removing scheduled job:", error);
       getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-      alert("Failed to remove scheduled job. Please try again.");
+      toast.add({ type: "error", description: "Failed to remove scheduled job. Please try again.", priority: "high" });
     }
   };
 
@@ -717,7 +718,7 @@ export function useCalendarData(
     );
 
     if (conflicts.length > 0) {
-      alert(`Cannot resize job: ${conflicts.join(", ")}`);
+      toast.add({ type: "error", description: `Cannot resize job: ${conflicts.join(", ")}`, priority: "high" });
       return false;
     }
 
@@ -736,7 +737,7 @@ export function useCalendarData(
     } catch (error) {
       console.error("Error resizing scheduled job:", error);
       getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
-      alert("Failed to resize job. Please try again.");
+      toast.add({ type: "error", description: "Failed to resize job. Please try again.", priority: "high" });
       return false;
     }
   };
