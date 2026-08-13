@@ -44,7 +44,10 @@ export function JobCardContent({
           >
             {job.status}
           </Badge>
-          <div className="flex overflow-hidden rounded-md bg-[#1b214f]/10">
+          <div
+            className="flex overflow-hidden rounded-md bg-[#1b214f]/10"
+            onContextMenu={(event) => event.stopPropagation()}
+          >
             {onViewDetails && (
               <Button
                 type="button"
@@ -82,7 +85,6 @@ export function JobCardContent({
                 aria-label="Open work order in Lightspeed"
                 title="Open in Lightspeed"
                 onPointerDown={(event) => event.stopPropagation()}
-                onContextMenu={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
               >
                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
