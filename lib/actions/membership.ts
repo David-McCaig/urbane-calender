@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { getSiteUrl } from '@/lib/site-url';
@@ -419,8 +419,9 @@ export async function createInvitation(
     throw new Error(`Failed to create invitation: ${error.message}`);
   }
 
-  // Build the absolute invite URL
-  const inviteUrl = `${getSiteUrl()}/auth/accept-invitation?token=${token}`;
+  // Prefer the current deployment's origin; fall back for non-request callers.
+  const origin = (await headers()).get('origin') ?? getSiteUrl();
+  const inviteUrl = `${origin}/auth/accept-invitation?token=${token}`;
 
   // Send the invitation email via Resend
   let emailSent = false;
