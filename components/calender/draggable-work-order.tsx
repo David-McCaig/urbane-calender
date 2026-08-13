@@ -52,7 +52,6 @@ export function DraggableWorkOrder({
           customerName,
           customerItem,
           status: statusName,
-          duration: 1,
         }}
         onViewDetails={
           onViewDetails
