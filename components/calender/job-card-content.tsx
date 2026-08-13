@@ -82,6 +82,7 @@ export function JobCardContent({
                 aria-label="Open work order in Lightspeed"
                 title="Open in Lightspeed"
                 onPointerDown={(event) => event.stopPropagation()}
+                onContextMenu={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
               >
                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
