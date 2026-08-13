@@ -52,6 +52,7 @@ export default function Calendar() {
     workOrderStatusMap,
     loadingGrid,
     loadingWorkOrders,
+    pendingWorkOrders,
     currentDate,
     setCurrentDate,
     navigateDate,
@@ -138,6 +139,7 @@ export default function Calendar() {
           workOrderStatusMap={workOrderStatusMap}
           currentDate={currentDate}
           loadingGrid={loadingGrid}
+          pendingWorkOrders={pendingWorkOrders}
           showDatePicker={showDatePicker}
           mechanicDayFilter={canEdit ? (
             <MechanicDayFilter

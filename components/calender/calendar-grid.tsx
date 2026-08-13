@@ -8,6 +8,11 @@ import DropZone from "./drop-zone";
 import { ScheduledJobBlock } from "./scheduled-job-block";
 import { DatePicker } from "./date-picker";
 import { CalendarGridSkeleton } from "./calendar-grid-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  formatLocalDate,
+  type PendingWorkOrderPlacement,
+} from "@/components/calender/use-calendar-data";
 import type { Mechanic, ScheduledJob } from "@/lib/database/calendar";
 import type { LightspeedWorkOrder, WorkOrderStatusMap } from "@/lib/lightspeed/types";
 import type { WorkOrderDetailsSelection } from "@/components/calender/work-order-details-dialog";
@@ -16,6 +21,7 @@ import {
   formatSlotLabel,
   getVisibleSlots,
   MINUTES_PER_SLOT,
+  SLOTS_PER_HOUR,
   type CalendarHours,
 } from "@/lib/calendar/slots";
 
@@ -29,6 +35,7 @@ interface CalendarGridProps {
   workOrderStatusMap: WorkOrderStatusMap;
   currentDate: Date;
   loadingGrid: boolean;
+  pendingWorkOrders: PendingWorkOrderPlacement[];
   showDatePicker: boolean;
   mechanicDayFilter: React.ReactNode;
   headerScrollRef: React.RefObject<HTMLDivElement | null>;
@@ -60,6 +67,7 @@ export function CalendarGrid({
   workOrderStatusMap,
   currentDate,
   loadingGrid,
+  pendingWorkOrders,
   showDatePicker,
   mechanicDayFilter,
   headerScrollRef,
@@ -300,6 +308,31 @@ export function CalendarGrid({
                           });
                         }}
                       />
+                      ))}
+                    {pendingWorkOrders
+                      .filter(
+                        (item) =>
+                          item.mechanicId === mechanic.id &&
+                          item.date === formatLocalDate(currentDate) &&
+                          !scheduledJobs.some(
+                            (job) => job.job.workorder_id === item.workorderId,
+                          ),
+                      )
+                      .map((item) => (
+                        <div
+                          key={item.key}
+                          role="status"
+                          aria-label="Scheduling work order"
+                          className="absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 shadow-sm"
+                          style={{
+                            top: `${(item.timeSlot - calendarHours.startSlot) * 20}px`,
+                            height: `${SLOTS_PER_HOUR * 20}px`,
+                          }}
+                        >
+                          <Skeleton className="h-4 w-3/4" />
+                          <Skeleton className="mt-2 h-3 w-full" />
+                          <Skeleton className="mt-1.5 h-3 w-2/3" />
+                        </div>
                       ))}
                   </div>
                 );

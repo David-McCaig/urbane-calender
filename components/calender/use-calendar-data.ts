@@ -59,6 +59,14 @@ interface DragOverlayData {
   subtitle: string;
 }
 
+export interface PendingWorkOrderPlacement {
+  key: string;
+  workorderId: string;
+  mechanicId: string;
+  timeSlot: number;
+  date: string;
+}
+
 interface UseCalendarDataReturn {
   // Data
   mechanics: Mechanic[];
@@ -71,6 +79,7 @@ interface UseCalendarDataReturn {
   workOrderStatusMap: WorkOrderStatusMap;
   loadingGrid: boolean;
   loadingWorkOrders: boolean;
+  pendingWorkOrders: PendingWorkOrderPlacement[];
   // Date (grid)
   currentDate: Date;
   setCurrentDate: (date: Date) => void;
@@ -83,7 +92,7 @@ interface UseCalendarDataReturn {
   activeDragOverlay: DragOverlayData | null;
   isDraggingScheduledJob: boolean;
   handleDragStart: (event: DragStartEvent) => void;
-  handleDragEnd: (event: DragEndEvent) => void;
+  handleDragEnd: (event: DragEndEvent) => Promise<void>;
   handleDragCancel: () => void;
   // CRUD
   removeScheduledJob: (scheduledJobId: string) => Promise<void>;
@@ -113,6 +122,15 @@ export function useCalendarData(
   const [workOrdersDate, setWorkOrdersDate] = useState(new Date());
   const [activeDragOverlay, setActiveDragOverlay] = useState<DragOverlayData | null>(null);
   const [isDraggingScheduledJob, setIsDraggingScheduledJob] = useState(false);
+  const [pendingWorkOrders, setPendingWorkOrders] = useState<
+    PendingWorkOrderPlacement[]
+  >([]);
+  const pendingWorkOrderIdsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    pendingWorkOrderIdsRef.current.clear();
+    setPendingWorkOrders([]);
+  }, [activeShop?.id]);
   const workingMechanics = useMemo(
     () => getWorkingMechanics(allMechanics, mechanicDayStatuses),
     [allMechanics, mechanicDayStatuses],
@@ -505,6 +523,21 @@ export function useCalendarData(
     if (dragId.startsWith("ls-")) {
       const workorder = active.data.current?.workorder as LightspeedWorkOrder | undefined;
       if (!workorder) return;
+      const workorderId = String(workorder.workorderID);
+      const pendingKey = `${activeShop!.id}:${workorderId}`;
+      if (pendingWorkOrderIdsRef.current.has(pendingKey)) return;
+
+      pendingWorkOrderIdsRef.current.add(pendingKey);
+      setPendingWorkOrders((current) => [
+        ...current,
+        {
+          key: pendingKey,
+          workorderId,
+          mechanicId: targetMechanic.id,
+          timeSlot,
+          date: dateString,
+        },
+      ]);
 
       // Build customer display name
       const customerName = workorder.Customer
@@ -516,7 +549,7 @@ export function useCalendarData(
       try {
         const details = await getWorkOrderDetails(
           activeShop!.id,
-          String(workorder.workorderID),
+          workorderId,
         );
         const duration = details.workOrder
           ? labourDollarsToDurationHours(details.workOrder.totals.labour)
@@ -528,7 +561,7 @@ export function useCalendarData(
         try {
           jobRecord = await createJob({
             shop_id: activeShop!.id,
-            workorder_id: String(workorder.workorderID),
+            workorder_id: workorderId,
             time_in: workorder.timeIn,
             eta_out: workorder.etaOut,
             customer_id: customerName,
@@ -540,7 +573,7 @@ export function useCalendarData(
           });
         } catch (err) {
           // Unique constraint violation — job already exists, find it
-          const existing = await getJobByWorkorderId(String(workorder.workorderID));
+          const existing = await getJobByWorkorderId(workorderId);
           if (!existing) throw err;
           jobRecord = existing;
           if (jobRecord.duration !== duration) {
@@ -574,14 +607,21 @@ export function useCalendarData(
         // Re-fetch scheduled jobs to reconcile — realtime subscription will also fire.
         // Add workorder_id to existing set locally so the sidebar filters it out
         // without needing a full jobs re-fetch.
-        getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+        await getScheduledJobs(dateString)
+          .then(setScheduledJobs)
+          .catch(console.error);
         setExistingWorkorderIds((prev) =>
-          new Set(prev).add(String(workorder.workorderID))
+          new Set(prev).add(workorderId)
         );
       } catch (error) {
         console.error("Error scheduling Lightspeed work order:", error);
         getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
         alert("Failed to schedule job. Please try again.");
+      } finally {
+        pendingWorkOrderIdsRef.current.delete(pendingKey);
+        setPendingWorkOrders((current) =>
+          current.filter((item) => item.key !== pendingKey),
+        );
       }
       return;
     }
@@ -712,6 +752,7 @@ export function useCalendarData(
     workOrderStatusMap,
     loadingGrid,
     loadingWorkOrders,
+    pendingWorkOrders,
     currentDate,
     setCurrentDate,
     navigateDate,
