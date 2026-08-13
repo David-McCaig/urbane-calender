@@ -160,6 +160,7 @@ export function useCalendarData(
   const existingWorkorderIdsRequestIdRef = useRef(0);
   const scheduledJobsRequestIdRef = useRef(0);
   const pendingWorkorderKeysRef = useRef(new Set<string>());
+  const pendingScheduledJobsRef = useRef<ScheduledJob[]>([]);
 
   const refreshExistingWorkorderIds = useCallback(async (
     workorderIds: string[],
@@ -633,11 +634,20 @@ export function useCalendarData(
         job: optimisticJob,
         mechanic: targetMechanic,
       };
+      const getCurrentScheduledJobs = () => {
+        const pendingIds = new Set(
+          pendingScheduledJobsRef.current.map((job) => job.id),
+        );
+        return [
+          ...scheduledJobs.filter((job) => !pendingIds.has(job.id)),
+          ...pendingScheduledJobsRef.current,
+        ];
+      };
       const immediateConflicts = getSchedulingConflicts(
         optimisticJob,
         mechanicIndex,
         timeSlot,
-        scheduledJobs,
+        getCurrentScheduledJobs(),
         mechanicsList,
         calendarHours,
       );
@@ -647,6 +657,10 @@ export function useCalendarData(
       }
 
       pendingWorkorderKeysRef.current.add(pendingKey);
+      pendingScheduledJobsRef.current = [
+        ...pendingScheduledJobsRef.current,
+        optimisticScheduledJob,
+      ];
       setPendingScheduledJobs((current) => [...current, optimisticScheduledJob]);
       setScheduledWorkOrders((current) => ({
         ...current,
@@ -664,12 +678,22 @@ export function useCalendarData(
             ? labourDollarsToDurationHours(details.workOrder.totals.labour)
             : 1;
           const jobWithDuration = { ...optimisticJob, duration };
+          pendingScheduledJobsRef.current = pendingScheduledJobsRef.current.map(
+            (job) =>
+              job.id === optimisticScheduledJob.id
+                ? { ...job, job: jobWithDuration }
+                : job,
+          );
+          setPendingScheduledJobs(pendingScheduledJobsRef.current);
+          const currentScheduledJobs = getCurrentScheduledJobs().filter(
+            (job) => job.id !== optimisticScheduledJob.id,
+          );
 
           const conflicts = getSchedulingConflicts(
             jobWithDuration,
             mechanicIndex,
             timeSlot,
-            scheduledJobs,
+            currentScheduledJobs,
             mechanicsList,
             calendarHours,
           );
@@ -753,6 +777,9 @@ export function useCalendarData(
           );
         } finally {
           pendingWorkorderKeysRef.current.delete(pendingKey);
+          pendingScheduledJobsRef.current = pendingScheduledJobsRef.current.filter(
+            (job) => job.id !== optimisticScheduledJob.id,
+          );
           setPendingScheduledJobs((current) =>
             current.filter((job) => job.id !== optimisticScheduledJob.id),
           );

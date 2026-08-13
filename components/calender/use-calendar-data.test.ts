@@ -106,10 +106,13 @@ function makeJob(workorderID: string, customer = `Customer #customer-1`) {
   };
 }
 
-function dropWorkOrder(workorder: ReturnType<typeof makeWorkOrder>) {
+function dropWorkOrder(
+  workorder: ReturnType<typeof makeWorkOrder>,
+  timeSlot = 40,
+) {
   return {
     active: { id: `ls-${workorder.workorderID}`, data: { current: { workorder } } },
-    over: { id: "slot-0-40" },
+    over: { id: `slot-0-${timeSlot}` },
   } as never;
 }
 
@@ -577,5 +580,60 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.getWorkOrderDetails).toHaveBeenCalledTimes(1);
 
     act(() => details.resolve({ workOrder: null }));
+  });
+
+  it("revalidates resolved durations against newer pending schedules", async () => {
+    const firstDetails = deferred<{ workOrder: { totals: { labour: number } } }>();
+    const secondDetails = deferred<{ workOrder: null }>();
+    const first = makeWorkOrder("first");
+    const second = makeWorkOrder("second");
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([first, second]);
+    mocks.getWorkOrdersByIds.mockResolvedValue({
+      status: "ok",
+      orders: [],
+      retryAfter: null,
+      retryable: false,
+    });
+    mocks.getWorkOrderDetails.mockImplementation(
+      (_shopId: string, workorderId: string) =>
+        workorderId === "first" ? firstDetails.promise : secondDetails.promise,
+    );
+    mocks.getSchedulingConflicts.mockImplementation(
+      (job, _mechanicIndex, _timeSlot, existingJobs) =>
+        job.duration === 2 &&
+        existingJobs.some((existing: { job: { workorder_id: string } }) =>
+          existing.job.workorder_id === "second"
+        )
+          ? ["overlap"]
+          : [],
+    );
+    vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => {
+      expect(result.current.workOrders).toEqual([first, second]);
+      expect(result.current.mechanics).toEqual([mechanic]);
+    });
+
+    await act(() => result.current.handleDragEnd(dropWorkOrder(first)));
+    await waitFor(() => expect(mocks.getWorkOrderDetails).toHaveBeenCalledWith("shop-1", "first"));
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(1));
+    await act(() => result.current.handleDragEnd(dropWorkOrder(second, 44)));
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(2));
+
+    act(() => firstDetails.resolve({ workOrder: { totals: { labour: 240 } } }));
+
+    await waitFor(() => {
+      expect(result.current.scheduledJobs.map((job) => job.job.workorder_id)).toEqual([
+        "second",
+      ]);
+      expect(result.current.workOrders).toContainEqual(first);
+    });
+    expect(mocks.createJob).not.toHaveBeenCalled();
+
+    act(() => secondDetails.resolve({ workOrder: null }));
   });
 });
