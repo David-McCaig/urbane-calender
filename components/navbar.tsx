@@ -32,7 +32,7 @@ export function Navbar() {
               className={cn(
                 'px-3 py-1.5 text-sm rounded-md transition-colors',
                 pathname === link.href
-                  ? 'bg-gray-100 dark:bg-gray-800 font-medium'
+                  ? 'bg-[#ebe7f2] text-[#1b214f] font-medium dark:bg-[#ebe7f2]/15 dark:text-[#ebe7f2]'
                   : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
               )}
             >

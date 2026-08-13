@@ -28,7 +28,7 @@ export default function DropZone({
         isOver
           ? isUnscheduledDropZone
             ? "bg-green-50 border-green-400 border-solid"
-            : "bg-blue-50 border-blue-200"
+            : "border-[#1b214f]/25 bg-[#1b214f]/5"
           : null,
         disabled && "cursor-not-allowed",
       )}
