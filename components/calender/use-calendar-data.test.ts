@@ -55,6 +55,64 @@ vi.mock("@/lib/actions/light-speed", () => ({
 import { useCalendarData } from "@/components/calender/use-calendar-data";
 import type { WorkOrderHydrationResult } from "@/lib/actions/light-speed";
 
+const activeShop = { id: "shop-1" };
+const mechanic = {
+  id: "mechanic-1",
+  shop_id: "shop-1",
+  profile_id: "profile-1",
+  name: "Alex",
+  avatar: "",
+  specialty: "",
+  is_active: true,
+  created_at: "2099-01-01T00:00:00Z",
+  updated_at: "2099-01-01T00:00:00Z",
+};
+
+function makeWorkOrder(workorderID: string, details = false) {
+  return {
+    workorderID,
+    timeIn: "2099-01-01T09:00:00Z",
+    etaOut: "2099-01-01T10:00:00Z",
+    note: "",
+    ...(details && { hookIn: "Brake service" }),
+    warranty: "false",
+    archived: "false",
+    customerID: "customer-1",
+    employeeID: "employee-1",
+    serializedID: "serialized-1",
+    shopID: "shop-1",
+    workorderStatusID: "status-1",
+    ...(details && {
+      Customer: { customerID: "customer-1", firstName: "Sam", lastName: "Lee" },
+    }),
+  };
+}
+
+function makeJob(workorderID: string, customer = `Customer #customer-1`) {
+  return {
+    id: `job-${workorderID}`,
+    shop_id: "shop-1",
+    workorder_id: workorderID,
+    time_in: "2099-01-01T09:00:00Z",
+    eta_out: "2099-01-01T10:00:00Z",
+    customer_id: customer,
+    hook_in: customer === "Sam Lee" ? "Brake service" : `Work Order #${workorderID}`,
+    workorder_status_id: "status-1",
+    sale_id: "0",
+    sale_line_id: "0",
+    duration: 1,
+    created_at: "2099-01-01T00:00:00Z",
+    updated_at: "2099-01-01T00:00:00Z",
+  };
+}
+
+function dropWorkOrder(workorder: ReturnType<typeof makeWorkOrder>) {
+  return {
+    active: { id: `ls-${workorder.workorderID}`, data: { current: { workorder } } },
+    over: { id: "slot-0-40" },
+  } as never;
+}
+
 describe("useCalendarData hydration cleanup", () => {
   let jobsCallback: (() => void) | undefined;
   let mechanicDayStatusCallback: (() => void) | undefined;
@@ -106,7 +164,6 @@ describe("useCalendarData hydration cleanup", () => {
       }),
     );
 
-    const activeShop = { id: "shop-1" };
     const { unmount } = renderHook(() => useCalendarData(activeShop));
 
     await waitFor(() => {
@@ -141,7 +198,6 @@ describe("useCalendarData hydration cleanup", () => {
       retryAfter: null,
       retryable: false,
     });
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
 
     await waitFor(() => {
@@ -191,7 +247,6 @@ describe("useCalendarData hydration cleanup", () => {
     });
     mocks.deleteJob.mockResolvedValue(undefined);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
 
     await waitFor(() => {
@@ -212,32 +267,7 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("shows a dropped work order immediately and reconciles the saved record", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "456",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      hookIn: "Brake service",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-      Customer: { customerID: "customer-1", firstName: "Sam", lastName: "Lee" },
-    };
+    const workOrder = makeWorkOrder("456", true);
     let resolveDetails!: (value: { workOrder: null }) => void;
 
     mocks.getMechanics.mockResolvedValue([mechanic]);
@@ -248,21 +278,7 @@ describe("useCalendarData hydration cleanup", () => {
         resolveDetails = resolve;
       }),
     );
-    const savedJob = {
-      id: "job-456",
-      shop_id: "shop-1",
-      workorder_id: "456",
-      time_in: workOrder.timeIn,
-      eta_out: workOrder.etaOut,
-      customer_id: "Sam Lee",
-      hook_in: "Brake service",
-      workorder_status_id: "status-1",
-      sale_id: "0",
-      sale_line_id: "0",
-      duration: 1,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
+    const savedJob = makeJob("456", "Sam Lee");
     const savedScheduledJob = {
       id: "scheduled-456",
       job_id: savedJob.id,
@@ -278,15 +294,11 @@ describe("useCalendarData hydration cleanup", () => {
     mocks.createJob.mockResolvedValue(savedJob);
     mocks.createScheduledJob.mockResolvedValue(savedScheduledJob);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-456", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
 
     await waitFor(() => {
@@ -305,32 +317,7 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("blocks removal while an optimistic schedule is being saved", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "456",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      hookIn: "Brake service",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-      Customer: { customerID: "customer-1", firstName: "Sam", lastName: "Lee" },
-    };
+    const workOrder = makeWorkOrder("456", true);
     let resolveDetails!: (value: { workOrder: null }) => void;
 
     mocks.getMechanics.mockResolvedValue([mechanic]);
@@ -341,21 +328,7 @@ describe("useCalendarData hydration cleanup", () => {
         resolveDetails = resolve;
       }),
     );
-    const savedJob = {
-      id: "job-456",
-      shop_id: "shop-1",
-      workorder_id: "456",
-      time_in: workOrder.timeIn,
-      eta_out: workOrder.etaOut,
-      customer_id: "Sam Lee",
-      hook_in: "Brake service",
-      workorder_status_id: "status-1",
-      sale_id: "0",
-      sale_line_id: "0",
-      duration: 1,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
+    const savedJob = makeJob("456", "Sam Lee");
     mocks.createJob.mockResolvedValue(savedJob);
     mocks.createScheduledJob.mockResolvedValue({
       id: "scheduled-456",
@@ -370,15 +343,11 @@ describe("useCalendarData hydration cleanup", () => {
       mechanic,
     });
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-456", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
     await waitFor(() =>
       expect(result.current.scheduledJobs[0]?.id).toMatch(/^optimistic-scheduled-/),
@@ -398,30 +367,7 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("ignores stale reconciliation after rolling back a failed schedule", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "789",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-    };
+    const workOrder = makeWorkOrder("789");
     mocks.getMechanics.mockResolvedValue([mechanic]);
     mocks.getScheduledJobs.mockResolvedValue([]);
     mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
@@ -432,21 +378,7 @@ describe("useCalendarData hydration cleanup", () => {
       retryable: false,
     });
     mocks.getWorkOrderDetails.mockResolvedValue({ workOrder: null });
-    mocks.createJob.mockResolvedValue({
-      id: "job-789",
-      shop_id: "shop-1",
-      workorder_id: "789",
-      time_in: workOrder.timeIn,
-      eta_out: workOrder.etaOut,
-      customer_id: "Customer #customer-1",
-      hook_in: "Work Order #789",
-      workorder_status_id: "status-1",
-      sale_id: "0",
-      sale_line_id: "0",
-      duration: 1,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    });
+    mocks.createJob.mockResolvedValue(makeJob("789"));
     let resolveStaleReconciliation!: (ids: Set<string>) => void;
     mocks.getExistingWorkorderIds
       .mockResolvedValueOnce(new Set())
@@ -463,15 +395,11 @@ describe("useCalendarData hydration cleanup", () => {
     vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-789", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
 
     await waitFor(() => {
@@ -489,45 +417,8 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("preserves a work order scheduled concurrently by another client", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "999",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-    };
-    const existingJob = {
-      id: "job-999",
-      shop_id: "shop-1",
-      workorder_id: "999",
-      time_in: workOrder.timeIn,
-      eta_out: workOrder.etaOut,
-      customer_id: "Customer #customer-1",
-      hook_in: "Work Order #999",
-      workorder_status_id: "status-1",
-      sale_id: "0",
-      sale_line_id: "0",
-      duration: 1,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
+    const workOrder = makeWorkOrder("999");
+    const existingJob = makeJob("999");
 
     mocks.getMechanics.mockResolvedValue([mechanic]);
     mocks.getScheduledJobs.mockResolvedValue([]);
@@ -542,15 +433,11 @@ describe("useCalendarData hydration cleanup", () => {
     vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-999", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
 
     await waitFor(() => {
@@ -562,30 +449,7 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("restores a work order locally when details fail before any write", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "456",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-    };
+    const workOrder = makeWorkOrder("456");
 
     mocks.getMechanics.mockResolvedValue([mechanic]);
     mocks.getScheduledJobs.mockResolvedValue([]);
@@ -594,15 +458,11 @@ describe("useCalendarData hydration cleanup", () => {
     vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-456", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
 
     await waitFor(() => {
@@ -614,30 +474,7 @@ describe("useCalendarData hydration cleanup", () => {
   });
 
   it("does not delete a newly created job scheduled concurrently", async () => {
-    const mechanic = {
-      id: "mechanic-1",
-      shop_id: "shop-1",
-      profile_id: "profile-1",
-      name: "Alex",
-      avatar: "",
-      specialty: "",
-      is_active: true,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    };
-    const workOrder = {
-      workorderID: "789",
-      timeIn: "2099-01-01T09:00:00Z",
-      etaOut: "2099-01-01T10:00:00Z",
-      note: "",
-      warranty: "false",
-      archived: "false",
-      customerID: "customer-1",
-      employeeID: "employee-1",
-      serializedID: "serialized-1",
-      shopID: "shop-1",
-      workorderStatusID: "status-1",
-    };
+    const workOrder = makeWorkOrder("789");
 
     mocks.getMechanics.mockResolvedValue([mechanic]);
     mocks.getScheduledJobs.mockResolvedValue([]);
@@ -649,21 +486,7 @@ describe("useCalendarData hydration cleanup", () => {
       retryable: false,
     });
     mocks.getWorkOrderDetails.mockResolvedValue({ workOrder: null });
-    mocks.createJob.mockResolvedValue({
-      id: "job-789",
-      shop_id: "shop-1",
-      workorder_id: "789",
-      time_in: workOrder.timeIn,
-      eta_out: workOrder.etaOut,
-      customer_id: "Customer #customer-1",
-      hook_in: "Work Order #789",
-      workorder_status_id: "status-1",
-      sale_id: "0",
-      sale_line_id: "0",
-      duration: 1,
-      created_at: "2099-01-01T00:00:00Z",
-      updated_at: "2099-01-01T00:00:00Z",
-    });
+    mocks.createJob.mockResolvedValue(makeJob("789"));
     mocks.createScheduledJob.mockRejectedValue(new Error("duplicate schedule"));
     mocks.deleteJobIfUnscheduled.mockResolvedValue(false);
     mocks.getExistingWorkorderIds
@@ -672,15 +495,11 @@ describe("useCalendarData hydration cleanup", () => {
     vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const activeShop = { id: "shop-1" };
     const { result } = renderHook(() => useCalendarData(activeShop));
     await waitFor(() => expect(result.current.mechanics).toEqual([mechanic]));
 
     act(() => {
-      result.current.handleDragEnd({
-        active: { id: "ls-789", data: { current: { workorder: workOrder } } },
-        over: { id: "slot-0-40" },
-      } as never);
+      result.current.handleDragEnd(dropWorkOrder(workOrder));
     });
 
     await waitFor(() => {

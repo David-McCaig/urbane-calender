@@ -166,10 +166,6 @@ export function useCalendarData(
     return existingIds;
   }, []);
 
-  const invalidateExistingWorkorderIdsRequests = () => {
-    existingWorkorderIdsRequestIdRef.current += 1;
-  };
-
   const refreshMechanicDayStatuses = useCallback(async (
     date: string,
     shopId: string,
@@ -504,7 +500,7 @@ export function useCalendarData(
         // Delete it directly and let the FK cascade remove scheduled_jobs. This
         // is independent of which date the work-orders sidebar is displaying.
         await deleteJob(scheduledJob.job.id);
-        invalidateExistingWorkorderIdsRequests();
+        existingWorkorderIdsRequestIdRef.current += 1;
         setExistingWorkorderIds((prev) => {
           const next = new Set(prev);
           next.delete(scheduledJob.job.workorder_id);
@@ -595,7 +591,7 @@ export function useCalendarData(
         ...current,
         [workorderId]: workorder,
       }));
-      invalidateExistingWorkorderIdsRequests();
+      existingWorkorderIdsRequestIdRef.current += 1;
       setExistingWorkorderIds((current) => new Set(current).add(workorderId));
 
       void (async () => {
@@ -679,7 +675,7 @@ export function useCalendarData(
             activeShopIdRef.current === shopId &&
             (!writeAttempted || removedCreatedJob)
           ) {
-            invalidateExistingWorkorderIdsRequests();
+            existingWorkorderIdsRequestIdRef.current += 1;
             setExistingWorkorderIds((current) => {
               const next = new Set(current);
               next.delete(workorderId);
@@ -761,7 +757,7 @@ export function useCalendarData(
     try {
       if (scheduledJob) {
         await deleteJob(scheduledJob.job.id);
-        invalidateExistingWorkorderIdsRequests();
+        existingWorkorderIdsRequestIdRef.current += 1;
         setExistingWorkorderIds((prev) => {
           const next = new Set(prev);
           next.delete(scheduledJob.job.workorder_id);
