@@ -13,6 +13,7 @@ export function ScheduledJobBlock({
   disabled,
   scheduledJob,
   calendarHours,
+  color,
   cardData,
   onRemove,
   onViewDetails,
@@ -21,6 +22,7 @@ export function ScheduledJobBlock({
   disabled: boolean;
   scheduledJob: ScheduledJob;
   calendarHours: CalendarHours;
+  color: { background: string; foreground: string };
   cardData: JobCardData;
   onRemove: () => void;
   onViewDetails: () => void;
@@ -79,10 +81,12 @@ export function ScheduledJobBlock({
         ...style,
         top: `${topPosition}px`,
         height: `${height}px`,
+        backgroundColor: `${color.background}26`,
+        borderLeftColor: color.background,
       }}
       {...listeners}
       {...attributes}
-      className={`absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 shadow-sm transition-shadow hover:shadow-md ${disabled ? "cursor-default" : "cursor-move"} ${isDragging ? "opacity-50 z-50" : ""}`}
+      className={`absolute left-1 right-1 overflow-hidden rounded-lg border border-gray-200 border-l-4 p-2 shadow-sm transition-shadow hover:shadow-md ${disabled ? "cursor-default" : "cursor-move"} ${isDragging ? "opacity-50 z-50" : ""}`}
       onContextMenu={(e) => {
         e.preventDefault();
         if (!disabled) onRemove();
@@ -99,9 +103,9 @@ export function ScheduledJobBlock({
         title="Drag to change duration"
         onPointerDown={handleResizeStart}
         onClick={(event) => event.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 z-10 flex h-3 cursor-ns-resize touch-none items-end justify-center bg-gradient-to-t from-blue-100/80 to-transparent"
+        className="absolute inset-x-0 bottom-0 z-10 flex h-3 cursor-ns-resize touch-none items-end justify-center bg-gradient-to-t from-white/60 to-transparent"
       >
-        <span className="mb-0.5 h-0.5 w-8 rounded-full bg-blue-400" />
+        <span className="mb-0.5 h-0.5 w-8 rounded-full bg-current opacity-60" />
       </button>}
     </div>
   );

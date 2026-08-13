@@ -24,6 +24,7 @@ import {
   SLOTS_PER_HOUR,
   type CalendarHours,
 } from "@/lib/calendar/slots";
+import { getMechanicColor } from "@/lib/calendar/mechanic-colors";
 
 interface CalendarGridProps {
   canEdit: boolean;
@@ -153,6 +154,7 @@ export function CalendarGrid({
             >
               {mechanics.map((mechanic) => {
                 const isWorking = workingMechanicIds.has(mechanic.id);
+                const color = getMechanicColor(mechanic.id);
                 return (
                   <div
                     key={mechanic.id}
@@ -163,7 +165,13 @@ export function CalendarGrid({
                   >
                     <div className="flex items-center space-x-3">
                       <Avatar className="w-10 h-10">
-                        <AvatarFallback className="bg-blue-100 text-blue-700 font-medium">
+                        <AvatarFallback
+                          className="font-medium"
+                          style={{
+                            backgroundColor: color.background,
+                            color: color.foreground,
+                          }}
+                        >
                           {mechanic.avatar}
                         </AvatarFallback>
                       </Avatar>
@@ -228,6 +236,7 @@ export function CalendarGrid({
               ) : null}
               {mechanics.map((mechanic, mechanicIndex) => {
                 const isWorking = workingMechanicIds.has(mechanic.id);
+                const color = getMechanicColor(mechanic.id);
                 return (
                   <div
                     key={mechanic.id}
@@ -263,6 +272,7 @@ export function CalendarGrid({
                         key={scheduledJob.id}
                         scheduledJob={scheduledJob}
                         calendarHours={calendarHours}
+                        color={color}
                         cardData={(() => {
                           const workOrder =
                             scheduledWorkOrders[scheduledJob.job.workorder_id];
@@ -323,15 +333,26 @@ export function CalendarGrid({
                           key={item.key}
                           role="status"
                           aria-label="Scheduling work order"
-                          className="absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 shadow-sm"
+                          className="absolute left-1 right-1 overflow-hidden rounded-lg border border-gray-200 border-l-4 p-2 shadow-sm"
                           style={{
                             top: `${(item.timeSlot - calendarHours.startSlot) * 20}px`,
                             height: `${SLOTS_PER_HOUR * 20}px`,
+                            backgroundColor: `${color.background}40`,
+                            borderLeftColor: color.background,
                           }}
                         >
-                          <Skeleton className="h-4 w-3/4" />
-                          <Skeleton className="mt-2 h-3 w-full" />
-                          <Skeleton className="mt-1.5 h-3 w-2/3" />
+                          <Skeleton
+                            className="h-4 w-3/4"
+                            style={{ backgroundColor: `${color.background}99` }}
+                          />
+                          <Skeleton
+                            className="mt-2 h-3 w-full"
+                            style={{ backgroundColor: `${color.background}99` }}
+                          />
+                          <Skeleton
+                            className="mt-1.5 h-3 w-2/3"
+                            style={{ backgroundColor: `${color.background}99` }}
+                          />
                         </div>
                       ))}
                   </div>

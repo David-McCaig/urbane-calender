@@ -24,7 +24,7 @@ export function JobCardContent({
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-slate-900">
-          <UserRound className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+          <UserRound className="h-3.5 w-3.5 shrink-0 text-slate-700" aria-hidden="true" />
           <p
             className={cn(
               "min-w-0 truncate font-semibold",
@@ -49,7 +49,7 @@ export function JobCardContent({
               variant="ghost"
               size="sm"
               className={cn(
-                "rounded-full p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900",
+                "rounded-full p-0 text-slate-700 hover:bg-slate-100 hover:text-slate-900",
                 compact ? "h-6 w-6" : "h-7 w-7",
               )}
               aria-label="View work order details"
@@ -68,19 +68,19 @@ export function JobCardContent({
       </div>
 
       <div className={cn("mt-1.5 space-y-1", compact && "mt-1 space-y-0.5")}>
-        <div className="flex min-w-0 items-center gap-1.5 text-slate-600">
+        <div className="flex min-w-0 items-center gap-1.5 text-slate-700">
           <Bike className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate text-xs" title={job.customerItem}>
             {job.customerItem}
           </span>
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 text-slate-500">
+        <div className="flex min-w-0 items-center gap-1.5 text-slate-700">
           <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate text-xs" title={job.hookIn}>
             {job.hookIn}
           </span>
           {job.duration !== undefined && (
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-600">
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-700">
               <Clock3 className="h-3 w-3" aria-hidden="true" />
               {job.duration}h
             </span>
