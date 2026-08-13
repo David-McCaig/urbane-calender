@@ -103,7 +103,7 @@ export function JobsPanel({
   const [openCategories, setOpenCategories] = useState<string[]>([]);
   const { isOver, setNodeRef } = useDroppable({
     id: "unscheduled-jobs",
-    disabled: !canEdit || !isDraggingScheduledJob,
+    disabled: !canEdit,
   });
 
   // Derive categories from Lightspeed status names + any status IDs found in data
@@ -193,7 +193,7 @@ export function JobsPanel({
       data-testid="work-orders-panel"
       className="relative w-[25%] flex-shrink-0 bg-white border-l shadow-lg flex flex-col h-full pt-6"
     >
-      {isOver && (
+      {isOver && isDraggingScheduledJob && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#1b214f]/10 p-5 backdrop-blur-[1px]">
           <div className="w-full max-w-[240px] rounded-2xl bg-white/95 p-6 text-center shadow-xl shadow-[#1b214f]/10">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#1b214f]/10">
