@@ -293,6 +293,7 @@ export function CalendarGrid({
                                 workOrder?.workorderStatusID ||
                                   scheduledJob.job.workorder_status_id
                               ] || "Unknown",
+                            workOrderId: scheduledJob.job.workorder_id,
                             duration: scheduledJob.job.duration,
                           };
                         })()}

@@ -52,6 +52,7 @@ export function DraggableWorkOrder({
           customerName,
           customerItem,
           status: statusName,
+          workOrderId: String(workorder.workorderID),
         }}
         onViewDetails={
           onViewDetails
