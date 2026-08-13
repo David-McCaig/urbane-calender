@@ -161,6 +161,8 @@ export function useCalendarData(
   const scheduledJobsRequestIdRef = useRef(0);
   const pendingWorkorderKeysRef = useRef(new Set<string>());
   const pendingScheduledJobsRef = useRef<ScheduledJob[]>([]);
+  const committedScheduledJobsRef = useRef(committedScheduledJobs);
+  committedScheduledJobsRef.current = committedScheduledJobs;
 
   const refreshExistingWorkorderIds = useCallback(async (
     workorderIds: string[],
@@ -206,6 +208,7 @@ export function useCalendarData(
     ) {
       return;
     }
+    committedScheduledJobsRef.current = jobs;
     setCommittedScheduledJobs(jobs);
   }, []);
 
@@ -639,8 +642,15 @@ export function useCalendarData(
           pendingScheduledJobsRef.current.map((job) => job.id),
         );
         return [
-          ...scheduledJobs.filter((job) => !pendingIds.has(job.id)),
-          ...pendingScheduledJobsRef.current,
+          ...committedScheduledJobsRef.current.filter(
+            (job) =>
+              job.shop_id === shopId &&
+              job.date === dateString &&
+              !pendingIds.has(job.id),
+          ),
+          ...pendingScheduledJobsRef.current.filter(
+            (job) => job.shop_id === shopId && job.date === dateString,
+          ),
         ];
       };
       const immediateConflicts = getSchedulingConflicts(
@@ -739,13 +749,13 @@ export function useCalendarData(
             activeShopIdRef.current === shopId &&
             formatLocalDate(currentDateRef.current) === dateString
           ) {
-            scheduledJobsRequestIdRef.current += 1;
             setCommittedScheduledJobs((current) => [
               ...current.filter(
                 (job) => job.job.workorder_id !== savedScheduledJob.job.workorder_id,
               ),
               savedScheduledJob,
             ]);
+            refreshScheduledJobs(dateString, shopId).catch(console.error);
           }
         } catch (error) {
           console.error("Error scheduling Lightspeed work order:", error);

@@ -306,7 +306,11 @@ describe("useCalendarData hydration cleanup", () => {
     mocks.createScheduledJob.mockResolvedValue(savedScheduledJob);
 
     const { result } = renderHook(() => useCalendarData(activeShop));
-    await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
+    await waitFor(() => {
+      expect(result.current.workOrders).toEqual([workOrder]);
+      expect(result.current.mechanics).toEqual([mechanic]);
+      expect(result.current.scheduledJobs).toEqual([]);
+    });
 
     act(() => {
       result.current.handleDragEnd(dropWorkOrder(workOrder));
@@ -319,6 +323,7 @@ describe("useCalendarData hydration cleanup", () => {
     });
     expect(mocks.createJob).not.toHaveBeenCalled();
 
+    mocks.getScheduledJobs.mockResolvedValue([savedScheduledJob]);
     act(() => resolveDetails({ workOrder: null }));
 
     await waitFor(() => {
@@ -371,6 +376,20 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.deleteJob).not.toHaveBeenCalled();
     expect(result.current.scheduledJobs[0]?.id).toMatch(/^optimistic-scheduled-/);
 
+    mocks.getScheduledJobs.mockResolvedValue([
+      {
+        id: "scheduled-456",
+        job_id: savedJob.id,
+        shop_id: "shop-1",
+        mechanic_id: mechanic.id,
+        time_slot: 40,
+        date: "2099-01-01",
+        created_at: "2099-01-01T00:00:00Z",
+        updated_at: "2099-01-01T00:00:00Z",
+        job: savedJob,
+        mechanic,
+      },
+    ]);
     act(() => resolveDetails({ workOrder: null }));
     await waitFor(() =>
       expect(result.current.scheduledJobs[0]?.id).toBe("scheduled-456"),
@@ -635,5 +654,143 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.createJob).not.toHaveBeenCalled();
 
     act(() => secondDetails.resolve({ workOrder: null }));
+  });
+
+  it("revalidates resolved durations against the latest committed schedules", async () => {
+    const details = deferred<{ workOrder: { totals: { labour: number } } }>();
+    const workOrder = makeWorkOrder("first");
+    const concurrent = {
+      id: "scheduled-concurrent",
+      shop_id: "shop-1",
+      date: "",
+      job: makeJob("concurrent"),
+    };
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockReturnValue(details.promise);
+    mocks.getSchedulingConflicts.mockImplementation(
+      (job, _mechanicIndex, _timeSlot, existingJobs) =>
+        job.duration === 2 &&
+        existingJobs.some((existing: { id: string }) => existing.id === concurrent.id)
+          ? ["overlap"]
+          : [],
+    );
+    vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => {
+      expect(result.current.workOrders).toEqual([workOrder]);
+      expect(result.current.mechanics).toEqual([mechanic]);
+      expect(result.current.scheduledJobs).toEqual([]);
+    });
+    await act(() => result.current.handleDragEnd(dropWorkOrder(workOrder)));
+    expect(window.alert).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(1));
+
+    concurrent.date = result.current.scheduledJobs[0].date;
+    mocks.getScheduledJobs.mockResolvedValueOnce([concurrent]);
+    act(() => jobsCallback?.());
+    await waitFor(() =>
+      expect(result.current.scheduledJobs.some((job) => job.id === concurrent.id)).toBe(true),
+    );
+    act(() => details.resolve({ workOrder: { totals: { labour: 240 } } }));
+
+    await waitFor(() => expect(result.current.workOrders).toContainEqual(workOrder));
+    expect(mocks.createJob).not.toHaveBeenCalled();
+  });
+
+  it("ignores pending schedules from another date during conflict checks", async () => {
+    const firstDetails = deferred<{ workOrder: null }>();
+    const secondDetails = deferred<{ workOrder: null }>();
+    const first = makeWorkOrder("first");
+    const second = makeWorkOrder("second");
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([first, second]);
+    mocks.getWorkOrderDetails.mockImplementation(
+      (_shopId: string, workorderId: string) =>
+        workorderId === "first" ? firstDetails.promise : secondDetails.promise,
+    );
+    mocks.getSchedulingConflicts.mockImplementation(
+      (_job, _mechanicIndex, _timeSlot, existingJobs) =>
+        existingJobs.length ? ["overlap"] : [],
+    );
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => {
+      expect(result.current.workOrders).toEqual([first, second]);
+      expect(result.current.mechanics).toEqual([mechanic]);
+      expect(result.current.scheduledJobs).toEqual([]);
+    });
+    await act(() => result.current.handleDragEnd(dropWorkOrder(first)));
+    await waitFor(() => expect(result.current.scheduledJobs).toHaveLength(1));
+
+    act(() => result.current.setCurrentDate(new Date(2099, 0, 2)));
+    await waitFor(() => expect(result.current.scheduledJobs).toEqual([]));
+    await act(() => result.current.handleDragEnd(dropWorkOrder(second)));
+
+    await waitFor(() => expect(mocks.getWorkOrderDetails).toHaveBeenCalledWith("shop-1", "second"));
+  });
+
+  it("re-fetches after a save invalidates an in-flight scheduled-jobs refresh", async () => {
+    const stale = deferred<unknown[]>();
+    const workOrder = makeWorkOrder("saved");
+    const savedJob = makeJob("saved");
+    const savedScheduledJob = {
+      id: "scheduled-saved",
+      job_id: savedJob.id,
+      shop_id: "shop-1",
+      mechanic_id: mechanic.id,
+      time_slot: 40,
+      date: "2099-01-01",
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+      job: savedJob,
+      mechanic,
+    };
+    const concurrent = {
+      ...savedScheduledJob,
+      id: "scheduled-concurrent",
+      job_id: "job-concurrent",
+      job: makeJob("concurrent"),
+    };
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs
+      .mockResolvedValueOnce([])
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce([savedScheduledJob, concurrent]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockResolvedValue({ workOrder: null });
+    mocks.createJob.mockResolvedValue(savedJob);
+    mocks.createScheduledJob.mockImplementation(async () => {
+      jobsCallback?.();
+      return savedScheduledJob;
+    });
+
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => {
+      expect(result.current.workOrders).toEqual([workOrder]);
+      expect(result.current.mechanics).toEqual([mechanic]);
+      expect(result.current.scheduledJobs).toEqual([]);
+    });
+    await act(() => result.current.handleDragEnd(dropWorkOrder(workOrder)));
+
+    await waitFor(() =>
+      expect(result.current.scheduledJobs.map((job) => job.id)).toEqual([
+        "scheduled-saved",
+        "scheduled-concurrent",
+      ]),
+    );
+
+    await act(async () => {
+      stale.resolve([]);
+      await stale.promise;
+    });
+    expect(result.current.scheduledJobs.map((job) => job.id)).toEqual([
+      "scheduled-saved",
+      "scheduled-concurrent",
+    ]);
   });
 });
