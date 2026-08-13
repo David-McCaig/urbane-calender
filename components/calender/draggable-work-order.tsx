@@ -42,7 +42,7 @@ export function DraggableWorkOrder({
       style={style}
       {...listeners}
       {...attributes}
-      className={`rounded-xl border border-slate-200 border-l-4 border-l-emerald-400 bg-white p-3 shadow-sm transition-all hover:shadow-md ${disabled ? "cursor-default" : "cursor-move hover:-translate-y-0.5"} ${
+      className={`rounded-xl border border-slate-200 border-l-4 border-l-[#1b214f] bg-white p-3 shadow-sm transition-all hover:shadow-md ${disabled ? "cursor-default" : "cursor-move hover:-translate-y-0.5"} ${
         isDragging ? "opacity-50" : ""
       }`}
     >
