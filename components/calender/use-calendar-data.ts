@@ -156,6 +156,19 @@ export function useCalendarData(
   const activeShopIdRef = useRef(activeShop?.id ?? null);
   activeShopIdRef.current = activeShop?.id ?? null;
   const mechanicStatusRequestIdRef = useRef(0);
+  const existingWorkorderIdsRequestIdRef = useRef(0);
+
+  const refreshExistingWorkorderIds = useCallback(async (workorderIds: string[]) => {
+    const requestId = ++existingWorkorderIdsRequestIdRef.current;
+    const existingIds = await getExistingWorkorderIds(workorderIds);
+    if (requestId !== existingWorkorderIdsRequestIdRef.current) return null;
+    setExistingWorkorderIds(existingIds);
+    return existingIds;
+  }, []);
+
+  const invalidateExistingWorkorderIdsRequests = () => {
+    existingWorkorderIdsRequestIdRef.current += 1;
+  };
 
   const refreshMechanicDayStatuses = useCallback(async (
     date: string,
@@ -288,8 +301,8 @@ export function useCalendarData(
         setAllWorkOrders(orders);
         const displayedIds = orders.map((wo) => String(wo.workorderID));
         workOrderIdsRef.current = displayedIds;
-        const existingIds = await getExistingWorkorderIds(displayedIds);
-        setExistingWorkorderIds(existingIds);
+        const existingIds = await refreshExistingWorkorderIds(displayedIds);
+        if (!existingIds) return;
         setWorkOrders(
           orders.filter((wo) => !existingIds.has(String(wo.workorderID)))
         );
@@ -300,7 +313,7 @@ export function useCalendarData(
         setWorkOrders([]);
       })
       .finally(() => setLoadingWorkOrders(false));
-  }, [workOrdersDate, activeShop]);
+  }, [workOrdersDate, activeShop, refreshExistingWorkorderIds]);
 
   // Keep workOrders in sync when existingWorkorderIds or allWorkOrders change
   useEffect(() => {
@@ -317,9 +330,7 @@ export function useCalendarData(
 
     const jobsSubscription = subscribeToJobs(activeShop.id, (payload) => {
       console.log("Jobs changed:", payload);
-      getExistingWorkorderIds(workOrderIdsRef.current)
-        .then(setExistingWorkorderIds)
-        .catch(console.error);
+      refreshExistingWorkorderIds(workOrderIdsRef.current).catch(console.error);
       getScheduledJobs(formatLocalDate(currentDateRef.current))
         .then(setCommittedScheduledJobs)
         .catch(console.error);
@@ -354,7 +365,7 @@ export function useCalendarData(
       mechanicsSubscription.unsubscribe();
       mechanicDayStatusesSubscription.unsubscribe();
     };
-  }, [activeShop, refreshMechanicDayStatuses]);
+  }, [activeShop, refreshExistingWorkorderIds, refreshMechanicDayStatuses]);
 
   const saveMechanicDayStatuses = useCallback(async (
     selections: MechanicDaySelection[],
@@ -493,6 +504,7 @@ export function useCalendarData(
         // Delete it directly and let the FK cascade remove scheduled_jobs. This
         // is independent of which date the work-orders sidebar is displaying.
         await deleteJob(scheduledJob.job.id);
+        invalidateExistingWorkorderIdsRequests();
         setExistingWorkorderIds((prev) => {
           const next = new Set(prev);
           next.delete(scheduledJob.job.workorder_id);
@@ -583,6 +595,7 @@ export function useCalendarData(
         ...current,
         [workorderId]: workorder,
       }));
+      invalidateExistingWorkorderIdsRequests();
       setExistingWorkorderIds((current) => new Set(current).add(workorderId));
 
       void (async () => {
@@ -666,15 +679,14 @@ export function useCalendarData(
             activeShopIdRef.current === shopId &&
             (!writeAttempted || removedCreatedJob)
           ) {
+            invalidateExistingWorkorderIdsRequests();
             setExistingWorkorderIds((current) => {
               const next = new Set(current);
               next.delete(workorderId);
               return next;
             });
           } else if (activeShopIdRef.current === shopId) {
-            getExistingWorkorderIds(workOrderIdsRef.current)
-              .then(setExistingWorkorderIds)
-              .catch(console.error);
+            refreshExistingWorkorderIds(workOrderIdsRef.current).catch(console.error);
           }
           alert(
             error instanceof Error && error.message.startsWith("Cannot schedule job:")
@@ -749,6 +761,7 @@ export function useCalendarData(
     try {
       if (scheduledJob) {
         await deleteJob(scheduledJob.job.id);
+        invalidateExistingWorkorderIdsRequests();
         setExistingWorkorderIds((prev) => {
           const next = new Set(prev);
           next.delete(scheduledJob.job.workorder_id);

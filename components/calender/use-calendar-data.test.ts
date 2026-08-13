@@ -56,6 +56,7 @@ import { useCalendarData } from "@/components/calender/use-calendar-data";
 import type { WorkOrderHydrationResult } from "@/lib/actions/light-speed";
 
 describe("useCalendarData hydration cleanup", () => {
+  let jobsCallback: (() => void) | undefined;
   let mechanicDayStatusCallback: (() => void) | undefined;
 
   beforeEach(() => {
@@ -75,7 +76,12 @@ describe("useCalendarData hydration cleanup", () => {
     mocks.getWorkOrdersByDate.mockResolvedValue([]);
     mocks.getWorkorderStatuses.mockResolvedValue({});
     mocks.getExistingWorkorderIds.mockResolvedValue(new Set());
-    mocks.subscribeToJobs.mockImplementation(subscription);
+    mocks.subscribeToJobs.mockImplementation(
+      (_shopId: string, callback: () => void) => {
+        jobsCallback = callback;
+        return subscription();
+      },
+    );
     mocks.subscribeToScheduledJobs.mockImplementation(subscription);
     mocks.subscribeToMechanics.mockImplementation(subscription);
     mocks.subscribeToMechanicDayStatuses.mockImplementation(
@@ -391,7 +397,7 @@ describe("useCalendarData hydration cleanup", () => {
     );
   });
 
-  it("rolls back the optimistic work order when scheduling fails", async () => {
+  it("ignores stale reconciliation after rolling back a failed schedule", async () => {
     const mechanic = {
       id: "mechanic-1",
       shop_id: "shop-1",
@@ -441,7 +447,18 @@ describe("useCalendarData hydration cleanup", () => {
       created_at: "2099-01-01T00:00:00Z",
       updated_at: "2099-01-01T00:00:00Z",
     });
-    mocks.createScheduledJob.mockRejectedValue(new Error("insert failed"));
+    let resolveStaleReconciliation!: (ids: Set<string>) => void;
+    mocks.getExistingWorkorderIds
+      .mockResolvedValueOnce(new Set())
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveStaleReconciliation = resolve;
+        }),
+      );
+    mocks.createScheduledJob.mockImplementation(() => {
+      jobsCallback?.();
+      return Promise.reject(new Error("insert failed"));
+    });
     mocks.deleteJobIfUnscheduled.mockResolvedValue(true);
     vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -462,6 +479,13 @@ describe("useCalendarData hydration cleanup", () => {
       expect(result.current.scheduledJobs).toEqual([]);
       expect(result.current.workOrders).toEqual([workOrder]);
     });
+
+    await act(async () => {
+      resolveStaleReconciliation(new Set(["789"]));
+      await Promise.resolve();
+    });
+
+    expect(result.current.workOrders).toEqual([workOrder]);
   });
 
   it("preserves a work order scheduled concurrently by another client", async () => {
