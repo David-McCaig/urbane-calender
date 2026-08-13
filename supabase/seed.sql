@@ -135,14 +135,11 @@ INSERT INTO shop_profiles (id, shop_id, user_id, display_name, avatar) VALUES
 ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', '736fc303-9d78-4736-adc0-1a0634155e56', 'Jordan Lee', 'JL')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO mechanics (id, shop_id, profile_id, user_id, name, avatar, specialty, is_active) VALUES
+INSERT INTO mechanics (id, shop_id, profile_id, specialty, is_active) VALUES
 (
   'c0000000-0000-4000-8000-000000000001',
   'b0000000-0000-4000-8000-000000000001',
   'c0000000-0000-4000-8000-000000000001',
-  '7bba9935-abad-470a-a365-2f8741b3a30e',
-  'David McCaig',
-  'DM',
   'Owner',
   true
 ),
@@ -150,9 +147,6 @@ INSERT INTO mechanics (id, shop_id, profile_id, user_id, name, avatar, specialty
   'c0000000-0000-4000-8000-000000000002',
   'b0000000-0000-4000-8000-000000000001',
   'c0000000-0000-4000-8000-000000000002',
-  '67c91cc5-967d-4eca-ae57-4507622a9825',
-  'Alex Johnson',
-  'AJ',
   'Mechanic',
   true
 ),
@@ -160,9 +154,6 @@ INSERT INTO mechanics (id, shop_id, profile_id, user_id, name, avatar, specialty
   'c0000000-0000-4000-8000-000000000003',
   'b0000000-0000-4000-8000-000000000001',
   'c0000000-0000-4000-8000-000000000003',
-  '7beba398-e3e8-4a52-a61e-ce22755dbed6',
-  'Sam Rivera',
-  'SR',
   'Mechanic',
   true
 ),
@@ -170,9 +161,6 @@ INSERT INTO mechanics (id, shop_id, profile_id, user_id, name, avatar, specialty
   'c0000000-0000-4000-8000-000000000004',
   'b0000000-0000-4000-8000-000000000001',
   'c0000000-0000-4000-8000-000000000004',
-  '736fc303-9d78-4736-adc0-1a0634155e56',
-  'Jordan Lee',
-  'JL',
   'Service Writer',
   true
 )

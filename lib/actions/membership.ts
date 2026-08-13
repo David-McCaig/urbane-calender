@@ -129,11 +129,8 @@ export async function createShopAndMembership(shopName: string): Promise<Shop> {
   const { error: mechanicError } = await serviceClient.from('mechanics').insert({
     shop_id: shop.id,
     profile_id: profile.id,
-    name: displayName,
-    avatar,
     specialty: 'Shop Owner',
     is_active: true,
-    user_id: user.id,
   });
 
   if (mechanicError) {
@@ -306,9 +303,6 @@ export async function updateMemberRole(
       const { error: mechanicError } = await supabase.from('mechanics').insert({
         shop_id: shopId,
         profile_id: profile.id,
-        user_id: userId,
-        name: profile.display_name,
-        avatar: profile.avatar,
         specialty: 'Mechanic',
         is_active: true,
       });
@@ -327,11 +321,22 @@ export async function updateMemberRole(
       }
     }
   } else if (role === 'sales') {
+    const { data: profile, error: profileError } = await supabase
+      .from('shop_profiles')
+      .select('id')
+      .eq('shop_id', shopId)
+      .eq('user_id', userId)
+      .single();
+
+    if (profileError) {
+      throw new Error(`Failed to find member profile: ${profileError.message}`);
+    }
+
     const { error: mechanicError } = await supabase
       .from('mechanics')
       .update({ is_active: false })
       .eq('shop_id', shopId)
-      .eq('user_id', userId);
+      .eq('profile_id', profile.id);
 
     if (mechanicError) {
       throw new Error(`Failed to deactivate mechanic: ${mechanicError.message}`);
