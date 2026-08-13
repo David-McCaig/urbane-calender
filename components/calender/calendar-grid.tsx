@@ -320,7 +320,7 @@ export function CalendarGrid({
                       )
                       .map((item) => (
                         <div
-                          key={item.workorderId}
+                          key={item.key}
                           role="status"
                           aria-label="Scheduling work order"
                           className="absolute left-1 right-1 overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-blue-500 bg-white p-2 shadow-sm"

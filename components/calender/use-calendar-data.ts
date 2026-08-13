@@ -60,6 +60,7 @@ interface DragOverlayData {
 }
 
 export interface PendingWorkOrderPlacement {
+  key: string;
   workorderId: string;
   mechanicId: string;
   timeSlot: number;
@@ -125,6 +126,11 @@ export function useCalendarData(
     PendingWorkOrderPlacement[]
   >([]);
   const pendingWorkOrderIdsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    pendingWorkOrderIdsRef.current.clear();
+    setPendingWorkOrders([]);
+  }, [activeShop?.id]);
   const workingMechanics = useMemo(
     () => getWorkingMechanics(allMechanics, mechanicDayStatuses),
     [allMechanics, mechanicDayStatuses],
@@ -518,12 +524,14 @@ export function useCalendarData(
       const workorder = active.data.current?.workorder as LightspeedWorkOrder | undefined;
       if (!workorder) return;
       const workorderId = String(workorder.workorderID);
-      if (pendingWorkOrderIdsRef.current.has(workorderId)) return;
+      const pendingKey = `${activeShop!.id}:${workorderId}`;
+      if (pendingWorkOrderIdsRef.current.has(pendingKey)) return;
 
-      pendingWorkOrderIdsRef.current.add(workorderId);
+      pendingWorkOrderIdsRef.current.add(pendingKey);
       setPendingWorkOrders((current) => [
         ...current,
         {
+          key: pendingKey,
           workorderId,
           mechanicId: targetMechanic.id,
           timeSlot,
@@ -608,9 +616,9 @@ export function useCalendarData(
         getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
         alert("Failed to schedule job. Please try again.");
       } finally {
-        pendingWorkOrderIdsRef.current.delete(workorderId);
+        pendingWorkOrderIdsRef.current.delete(pendingKey);
         setPendingWorkOrders((current) =>
-          current.filter((item) => item.workorderId !== workorderId),
+          current.filter((item) => item.key !== pendingKey),
         );
       }
       return;

@@ -273,4 +273,58 @@ describe("useCalendarData hydration cleanup", () => {
 
     expect(result.current.pendingWorkOrders).toEqual([]);
   });
+
+  it("clears pending placements when the active shop changes", async () => {
+    const mechanic = {
+      id: "mechanic-1",
+      shop_id: "shop-1",
+      profile_id: "profile-1",
+      name: "Alex",
+      avatar: "A",
+      specialty: "Service",
+      is_active: true,
+      created_at: "",
+      updated_at: "",
+    };
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByIds.mockResolvedValue({
+      status: "ok",
+      orders: [],
+      retryAfter: null,
+      retryable: false,
+    });
+    mocks.getWorkOrderDetails.mockReturnValue(new Promise(() => {}));
+
+    let activeShop = { id: "shop-1" };
+    const { result, rerender } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.mechanics).toHaveLength(1));
+
+    act(() => {
+      void result.current.handleDragEnd({
+        active: {
+          id: "ls-123",
+          data: { current: { workorder: { workorderID: "123" } } },
+        },
+        over: { id: "slot-0-36" },
+      } as never);
+    });
+    expect(result.current.pendingWorkOrders).toHaveLength(1);
+
+    activeShop = { id: "shop-2" };
+    rerender();
+
+    await waitFor(() => expect(result.current.pendingWorkOrders).toEqual([]));
+
+    act(() => {
+      void result.current.handleDragEnd({
+        active: {
+          id: "ls-123",
+          data: { current: { workorder: { workorderID: "123" } } },
+        },
+        over: { id: "slot-0-36" },
+      } as never);
+    });
+    expect(result.current.pendingWorkOrders[0]?.key).toBe("shop-2:123");
+  });
 });
