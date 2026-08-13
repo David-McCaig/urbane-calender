@@ -100,7 +100,12 @@ export function MechanicDayFilter({
 
   return (
     <>
-      <Button variant="outline" onClick={openEditor} className="bg-transparent">
+      <Button
+        variant="outline"
+        onClick={openEditor}
+        title="Select which mechanics are working this day"
+        className="bg-transparent"
+      >
         <Users />
         Mechanics · {workingIds.size} working
       </Button>

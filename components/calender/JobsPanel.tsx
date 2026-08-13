@@ -9,6 +9,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  PanelRightClose,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,8 @@ interface JobsPanelProps {
   onNavigateDate: (direction: "prev" | "next") => void;
   onDateSelect: (date: Date) => void;
   isDraggingScheduledJob: boolean;
+  isCollapsed: boolean;
+  onCollapse: () => void;
   onViewWorkOrder: (
     workOrder: LightspeedWorkOrder,
     statusName: string,
@@ -91,6 +94,8 @@ export function JobsPanel({
   onNavigateDate,
   onDateSelect,
   isDraggingScheduledJob,
+  isCollapsed,
+  onCollapse,
   onViewWorkOrder,
 }: JobsPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -172,10 +177,21 @@ export function JobsPanel({
 
   const isLoading = loadingWorkOrders && workOrders.length === 0;
 
+  if (isCollapsed) {
+    return (
+      <div
+        ref={setNodeRef}
+        data-testid="work-orders-panel"
+        className="w-0 flex-shrink-0"
+      />
+    );
+  }
+
   return (
     <div
       ref={setNodeRef}
-      className="relative w-[30%] flex-shrink-0 bg-white border-l shadow-lg flex flex-col h-full pt-6"
+      data-testid="work-orders-panel"
+      className="relative w-[25%] flex-shrink-0 bg-white border-l shadow-lg flex flex-col h-full pt-6"
     >
       {isOver && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-blue-50/85 p-5 backdrop-blur-[1px]">
@@ -194,7 +210,16 @@ export function JobsPanel({
       <div className="px-4 pb-4 border-b space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">Work Orders</h2>
-          <Badge variant="outline">{workOrders.length}</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onCollapse}
+            aria-label="Hide work orders"
+            title="Hide work orders"
+            className="h-8 w-8"
+          >
+            <PanelRightClose className="h-4 w-4" />
+          </Button>
         </div>
 
         {/* Date navigation */}

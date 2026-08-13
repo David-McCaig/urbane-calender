@@ -81,7 +81,7 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   if (loadingGrid) {
     return (
-      <div className="w-[70%] flex-shrink-0">
+      <div className="min-w-0 flex-1">
         <main className="p-6">
           <CalendarGridSkeleton calendarHours={calendarHours} />
         </main>
@@ -98,7 +98,7 @@ export function CalendarGrid({
   const visibleSlots = getVisibleSlots(calendarHours);
 
   return (
-    <div className="w-[70%] flex-shrink-0">
+    <div className="min-w-0 flex-1">
       <main className="p-6">
         {/* Date and Controls */}
         <div className="flex items-center justify-between mb-6">

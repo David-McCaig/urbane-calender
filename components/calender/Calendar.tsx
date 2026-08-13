@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ClipboardList, PanelRightOpen } from "lucide-react";
 import {
   type CollisionDetection,
   DndContext,
@@ -19,6 +19,7 @@ import { CalendarGrid } from "./calendar-grid";
 import { CalendarGridSkeleton } from "./calendar-grid-skeleton";
 import { JobsPanel } from "./JobsPanel";
 import { MechanicDayFilter } from "./mechanic-day-filter";
+import { Button } from "@/components/ui/button";
 import {
   WorkOrderDetailsDialog,
   type WorkOrderDetailsSelection,
@@ -71,6 +72,7 @@ export default function Calendar() {
 
   // UI-only local state
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [workOrdersCollapsed, setWorkOrdersCollapsed] = useState(false);
   const [detailsSelection, setDetailsSelection] =
     useState<WorkOrderDetailsSelection | null>(null);
 
@@ -91,7 +93,7 @@ export default function Calendar() {
   if (shopLoading) {
     return (
       <div className="h-[calc(100vh-3.5rem)] bg-gray-50 flex">
-        <div className="w-[70%] flex-shrink-0">
+        <div className="min-w-0 flex-1">
           <main className="p-6">
             <CalendarGridSkeleton calendarHours={DEFAULT_CALENDAR_HOURS} />
           </main>
@@ -141,18 +143,33 @@ export default function Calendar() {
           loadingGrid={loadingGrid}
           pendingWorkOrders={pendingWorkOrders}
           showDatePicker={showDatePicker}
-          mechanicDayFilter={canEdit ? (
-            <MechanicDayFilter
-              mechanics={allMechanics}
-              statuses={mechanicDayStatuses}
-              currentDate={currentDate}
-              onSave={saveMechanicDayStatuses}
-            />
-          ) : (
-            <span className="rounded-md border px-3 py-1.5 text-sm text-gray-500">
-              View only
-            </span>
-          )}
+          mechanicDayFilter={
+            <div className="flex items-center gap-2">
+              {canEdit ? (
+                <MechanicDayFilter
+                  mechanics={allMechanics}
+                  statuses={mechanicDayStatuses}
+                  currentDate={currentDate}
+                  onSave={saveMechanicDayStatuses}
+                />
+              ) : (
+                <span className="rounded-md border px-3 py-1.5 text-sm text-gray-500">
+                  View only
+                </span>
+              )}
+              {workOrdersCollapsed && (
+                <Button
+                  onClick={() => setWorkOrdersCollapsed(false)}
+                  aria-label="Show work orders"
+                  title="Show work orders"
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  Work Orders
+                  <PanelRightOpen className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          }
           headerScrollRef={headerScrollRef}
           contentScrollRef={contentScrollRef}
           onNavigateDate={navigateDate}
@@ -175,6 +192,8 @@ export default function Calendar() {
           onNavigateDate={navigateWorkOrdersDate}
           onDateSelect={setWorkOrdersDate}
           isDraggingScheduledJob={isDraggingScheduledJob}
+          isCollapsed={workOrdersCollapsed}
+          onCollapse={() => setWorkOrdersCollapsed(true)}
           onViewWorkOrder={(workOrder, statusName) =>
             setDetailsSelection({
               workOrderId: String(workOrder.workorderID),
