@@ -607,7 +607,9 @@ export function useCalendarData(
         // Re-fetch scheduled jobs to reconcile — realtime subscription will also fire.
         // Add workorder_id to existing set locally so the sidebar filters it out
         // without needing a full jobs re-fetch.
-        getScheduledJobs(dateString).then(setScheduledJobs).catch(console.error);
+        await getScheduledJobs(dateString)
+          .then(setScheduledJobs)
+          .catch(console.error);
         setExistingWorkorderIds((prev) =>
           new Set(prev).add(workorderId)
         );
