@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from '@/components/ui/toast';
 import { getErrorMessage } from '@/lib/error-utils';
 import {
   updateMemberRole,
@@ -144,9 +145,11 @@ export function MembersClient({
       await removeMember(userId);
       router.refresh();
     } catch (err: unknown) {
-      alert(
-        getErrorMessage(err, 'Failed to remove member')
-      );
+      toast.add({
+        type: 'error',
+        description: getErrorMessage(err, 'Failed to remove member'),
+        priority: 'high',
+      });
     }
   };
 
@@ -155,9 +158,11 @@ export function MembersClient({
       await deleteInvitation(invitationId);
       router.refresh();
     } catch (err: unknown) {
-      alert(
-        getErrorMessage(err, 'Failed to cancel invitation')
-      );
+      toast.add({
+        type: 'error',
+        description: getErrorMessage(err, 'Failed to cancel invitation'),
+        priority: 'high',
+      });
     }
   };
 

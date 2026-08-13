@@ -14,6 +14,7 @@
     "db:reset": "supabase db reset"
   },
   "dependencies": {
+    "@base-ui/react": "^1.7.0",
     "@dnd-kit/core": "^6.3.1",
     "@radix-ui/react-accordion": "^1.2.20",
     "@radix-ui/react-avatar": "^1.1.10",
