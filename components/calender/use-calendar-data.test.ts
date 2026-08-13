@@ -537,6 +537,58 @@ describe("useCalendarData hydration cleanup", () => {
     expect(mocks.deleteJob).not.toHaveBeenCalled();
   });
 
+  it("restores a work order locally when details fail before any write", async () => {
+    const mechanic = {
+      id: "mechanic-1",
+      shop_id: "shop-1",
+      profile_id: "profile-1",
+      name: "Alex",
+      avatar: "",
+      specialty: "",
+      is_active: true,
+      created_at: "2099-01-01T00:00:00Z",
+      updated_at: "2099-01-01T00:00:00Z",
+    };
+    const workOrder = {
+      workorderID: "456",
+      timeIn: "2099-01-01T09:00:00Z",
+      etaOut: "2099-01-01T10:00:00Z",
+      note: "",
+      warranty: "false",
+      archived: "false",
+      customerID: "customer-1",
+      employeeID: "employee-1",
+      serializedID: "serialized-1",
+      shopID: "shop-1",
+      workorderStatusID: "status-1",
+    };
+
+    mocks.getMechanics.mockResolvedValue([mechanic]);
+    mocks.getScheduledJobs.mockResolvedValue([]);
+    mocks.getWorkOrdersByDate.mockResolvedValue([workOrder]);
+    mocks.getWorkOrderDetails.mockRejectedValue(new Error("details failed"));
+    vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const activeShop = { id: "shop-1" };
+    const { result } = renderHook(() => useCalendarData(activeShop));
+    await waitFor(() => expect(result.current.workOrders).toEqual([workOrder]));
+
+    act(() => {
+      result.current.handleDragEnd({
+        active: { id: "ls-456", data: { current: { workorder: workOrder } } },
+        over: { id: "slot-0-40" },
+      } as never);
+    });
+
+    await waitFor(() => {
+      expect(result.current.scheduledJobs).toEqual([]);
+      expect(result.current.workOrders).toEqual([workOrder]);
+    });
+    expect(mocks.createJob).not.toHaveBeenCalled();
+    expect(mocks.getExistingWorkorderIds).toHaveBeenCalledTimes(1);
+  });
+
   it("does not delete a newly created job scheduled concurrently", async () => {
     const mechanic = {
       id: "mechanic-1",

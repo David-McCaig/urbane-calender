@@ -587,6 +587,7 @@ export function useCalendarData(
 
       void (async () => {
         let createdJobId: string | null = null;
+        let writeAttempted = false;
         try {
           const details = await getWorkOrderDetails(shopId, workorderId);
           const duration = details.workOrder
@@ -610,6 +611,7 @@ export function useCalendarData(
           // find and reuse the existing one.
           let jobRecord: Job;
           try {
+            writeAttempted = true;
             jobRecord = await createJob({
               shop_id: shopId,
               workorder_id: workorderId,
@@ -660,7 +662,10 @@ export function useCalendarData(
               console.error(cleanupError);
             }
           }
-          if (activeShopIdRef.current === shopId && removedCreatedJob) {
+          if (
+            activeShopIdRef.current === shopId &&
+            (!writeAttempted || removedCreatedJob)
+          ) {
             setExistingWorkorderIds((current) => {
               const next = new Set(current);
               next.delete(workorderId);
