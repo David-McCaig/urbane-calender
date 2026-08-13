@@ -8,7 +8,7 @@ export interface JobCardData {
   customerName: string;
   customerItem: string;
   status: string;
-  duration: number;
+  duration?: number;
 }
 
 export function JobCardContent({
@@ -24,15 +24,15 @@ export function JobCardContent({
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-slate-900">
-          <Bike className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+          <UserRound className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
           <p
             className={cn(
               "min-w-0 truncate font-semibold",
               compact ? "text-xs" : "text-sm",
             )}
-            title={job.customerItem}
+            title={job.customerName}
           >
-            {job.customerItem}
+            {job.customerName}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -69,9 +69,9 @@ export function JobCardContent({
 
       <div className={cn("mt-1.5 space-y-1", compact && "mt-1 space-y-0.5")}>
         <div className="flex min-w-0 items-center gap-1.5 text-slate-600">
-          <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="truncate text-xs" title={job.customerName}>
-            {job.customerName}
+          <Bike className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="truncate text-xs" title={job.customerItem}>
+            {job.customerItem}
           </span>
         </div>
         <div className="flex min-w-0 items-center gap-1.5 text-slate-500">
@@ -79,10 +79,12 @@ export function JobCardContent({
           <span className="truncate text-xs" title={job.hookIn}>
             {job.hookIn}
           </span>
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-600">
-            <Clock3 className="h-3 w-3" aria-hidden="true" />
-            {job.duration}h
-          </span>
+          {job.duration !== undefined && (
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-600">
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+              {job.duration}h
+            </span>
+          )}
         </div>
       </div>
     </div>
