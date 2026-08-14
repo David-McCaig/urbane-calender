@@ -39,6 +39,7 @@ See `.claude/rules/` for detailed guidance on each area:
 | Rule file | Covers |
 |---|---|
 | `supabase-client-strategy.md` | Four Supabase clients (browser/server/middleware/service), when to use each |
+| `server-actions-vs-data-layer.md` | Server Actions versus internal server-only reads and data shaping |
 | `mutation-strategy.md` | Server Actions (`lib/actions/`) vs client-side DB calls (`lib/database/`) |
 | `multi-tenant-auth.md` | Shop isolation via JWT → `get_user_shop_id()` PG function → RLS |
 | `real-time-subscriptions.md` | Supabase Realtime patterns, channel naming, closure safety |
@@ -56,6 +57,7 @@ See `.claude/rules/` for detailed guidance on each area:
 - **All imports use `@/` path alias** (maps to project root). No relative imports across directories.
 - **No barrel exports** — import directly from source files.
 - **Server Actions for mutations**: Auth-critical operations (memberships, invitations, roles) go through `lib/actions/`. Client-side DB functions (`lib/database/calendar.ts`) handle real-time collaborative data (jobs, scheduling).
+- **Server-only data layer for reads**: Reusable server-side queries and data shaping go in `lib/data/` with `import 'server-only'`; do not expose reads as Server Actions.
 - **RLS-first**: All queries use the anon-key client with RLS enforcement. The service-role client is reserved for bootstrap operations only (creating first shop, accepting invitations).
 - **Named exports preferred** — default exports only for Next.js page components.
 
