@@ -77,7 +77,6 @@ export function MembersClient({
   currentRole,
 }: MembersClientProps) {
   const router = useRouter();
-  const canManage = currentRole === 'owner' || currentRole === 'manager';
   const isOwner = currentRole === 'owner';
 
   // Invitation form state
@@ -184,6 +183,12 @@ export function MembersClient({
             {activeCount} active member{activeCount !== 1 ? 's' : ''}
             {pendingCount > 0 && ` · ${pendingCount} pending`}
           </p>
+          {!isOwner && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Shield className="h-4 w-4" />
+              Only shop owners can manage roles and invitations.
+            </p>
+          )}
         </div>
       </div>
 
@@ -194,7 +199,7 @@ export function MembersClient({
       )}
 
       {/* Invite Form */}
-      {canManage && (
+      {isOwner && (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -344,7 +349,7 @@ export function MembersClient({
 
                       {/* Role */}
                       <td className="px-4 py-3">
-                        {row.status === 'active' && canManage && !isLastOwnerRow ? (
+                        {row.status === 'active' && isOwner && !isLastOwnerRow ? (
                           <Select
                             value={row.role}
                             onValueChange={(value: MembershipRole) =>
