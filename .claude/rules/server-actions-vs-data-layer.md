@@ -45,6 +45,14 @@ Server renders or reuses data?      → server-only data function
 Client needs live shared data?      → lib/database/ browser function + RLS/realtime
 ```
 
+## Authentication rule
+
+Before reading or mutating protected data, verify the current user inside the Server Action, Route Handler, or server-only data function. Do not rely only on a protected layout or on the caller having already checked.
+
+Use verified Supabase claims, not unverified session data, to establish identity. Then authorize access to the specific shop or resource; being logged in alone is not sufficient. Keep RLS enabled as defense in depth.
+
+Public data does not require a user check. Non-user callers such as webhooks must authenticate through their own mechanism, such as signature verification.
+
 Do not add `'use server'` to read helpers merely to keep them on the server. A module-level `'use server'` marks its exported async functions as Server Functions that can cross the server boundary. Use `import 'server-only'` for internal server code instead.
 
 A Server Action may call the server-only data layer. Keep the action responsible for the request boundary and mutation; keep the data function responsible for reusable reads and data shaping.
