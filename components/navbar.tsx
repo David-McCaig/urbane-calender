@@ -8,7 +8,15 @@ import { useActiveShop } from '@/lib/context/shop-context';
 import { canViewMembers } from '@/lib/types/membership';
 import { cn } from '@/lib/utils';
 
-export function Navbar({ email }: { email: string }) {
+export function Navbar({
+  email,
+  displayName,
+  avatar,
+}: {
+  email: string;
+  displayName: string;
+  avatar: string;
+}) {
   const pathname = usePathname();
   const { role } = useActiveShop();
 
@@ -41,7 +49,7 @@ export function Navbar({ email }: { email: string }) {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <AccountMenu email={email} />
+          <AccountMenu email={email} displayName={displayName} avatar={avatar} />
         </div>
       </div>
     </nav>
