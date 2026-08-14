@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SignUpForm } from "@/components/sign-up-form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getPendingInvitation } from "@/lib/data/invitations";
 
 function SignUpFormSkeleton() {
   return (
@@ -29,12 +30,21 @@ function SignUpFormSkeleton() {
   );
 }
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ inviteToken?: string }>;
+}) {
+  const { inviteToken } = await searchParams;
+  const invitation = inviteToken
+    ? await getPendingInvitation(inviteToken)
+    : null;
+
   return (
     <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <Suspense fallback={<SignUpFormSkeleton />}>
-          <SignUpForm />
+          <SignUpForm initialEmail={invitation?.email} />
         </Suspense>
       </div>
     </div>

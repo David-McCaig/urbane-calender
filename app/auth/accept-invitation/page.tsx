@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { createServiceClient } from '@/lib/supabase/service';
+import { getPendingInvitation } from '@/lib/data/invitations';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -20,16 +20,7 @@ export default async function AcceptInvitationPage({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Use service client for invitation lookup — RLS restricts this to shop members,
-  // but invitees aren't members yet (or may not even be authenticated).
-  const serviceClient = createServiceClient();
-  const { data: invitation } = await serviceClient
-    .from('invitations')
-    .select('email, shop:shops(name)')
-    .eq('token', token)
-    .is('accepted_at', null)
-    .gt('expires_at', new Date().toISOString())
-    .single();
+  const invitation = await getPendingInvitation(token);
 
   if (!invitation) {
     return (
