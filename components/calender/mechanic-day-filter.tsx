@@ -104,7 +104,7 @@ export function MechanicDayFilter({
         variant="outline"
         onClick={openEditor}
         title="Select which mechanics are working this day"
-        className="bg-transparent"
+        className="border-[#92d7d9] bg-[#e1f3f3] text-[#1b214f] hover:bg-[#d2eded] hover:text-[#1b214f]"
       >
         <Users />
         Mechanics · {workingIds.size} working
