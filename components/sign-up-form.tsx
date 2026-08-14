@@ -25,9 +25,10 @@ export function SignUpForm({
 }: React.ComponentPropsWithoutRef<"div">) {
   const searchParams = useSearchParams();
   const inviteTokenParam = searchParams.get("inviteToken") || "";
+  const inviteEmail = searchParams.get("email") || "";
 
   const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(inviteEmail);
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +158,7 @@ export function SignUpForm({
               <Link
                 href={
                   inviteTokenParam
-                    ? `/auth/login?inviteToken=${encodeURIComponent(inviteTokenParam)}`
+                    ? `/auth/login?inviteToken=${encodeURIComponent(inviteTokenParam)}&email=${encodeURIComponent(inviteEmail)}`
                     : "/auth/login"
                 }
                 className="underline underline-offset-4"

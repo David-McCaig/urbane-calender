@@ -74,12 +74,12 @@ export default async function AcceptInvitationPage({
         <CardContent>
           <div className="flex flex-col gap-3">
             <Button asChild className="w-full">
-              <Link href={`/auth/sign-up?inviteToken=${encodeURIComponent(token)}`}>
+              <Link href={`/auth/sign-up?inviteToken=${encodeURIComponent(token)}&email=${encodeURIComponent(invitation.email)}`}>
                 Create an account
               </Link>
             </Button>
             <Button asChild variant="outline" className="w-full">
-              <Link href={`/auth/login?inviteToken=${encodeURIComponent(token)}`}>
+              <Link href={`/auth/login?inviteToken=${encodeURIComponent(token)}&email=${encodeURIComponent(invitation.email)}`}>
                 Sign in
               </Link>
             </Button>
