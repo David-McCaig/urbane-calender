@@ -21,14 +21,14 @@ import { useState } from "react";
 
 export function SignUpForm({
   className,
+  initialEmail = "",
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { initialEmail?: string }) {
   const searchParams = useSearchParams();
   const inviteTokenParam = searchParams.get("inviteToken") || "";
-  const inviteEmail = searchParams.get("email") || "";
 
   const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState(inviteEmail);
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +158,7 @@ export function SignUpForm({
               <Link
                 href={
                   inviteTokenParam
-                    ? `/auth/login?inviteToken=${encodeURIComponent(inviteTokenParam)}&email=${encodeURIComponent(inviteEmail)}`
+                    ? `/auth/login?inviteToken=${encodeURIComponent(inviteTokenParam)}`
                     : "/auth/login"
                 }
                 className="underline underline-offset-4"

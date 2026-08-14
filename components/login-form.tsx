@@ -19,13 +19,13 @@ import { useState } from "react";
 
 export function LoginForm({
   className,
+  initialEmail = "",
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { initialEmail?: string }) {
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("inviteToken");
-  const inviteEmail = searchParams.get("email") || "";
 
-  const [email, setEmail] = useState(inviteEmail);
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -108,7 +108,7 @@ export function LoginForm({
               <Link
                 href={
                   inviteToken
-                    ? `/auth/sign-up?inviteToken=${encodeURIComponent(inviteToken)}&email=${encodeURIComponent(inviteEmail)}`
+                    ? `/auth/sign-up?inviteToken=${encodeURIComponent(inviteToken)}`
                     : "/auth/sign-up"
                 }
                 className="underline underline-offset-4"
