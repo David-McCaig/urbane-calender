@@ -27,7 +27,7 @@ export function AccountMenu({
   const logout = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/auth/login");
+    router.push("/");
   };
 
   return (
