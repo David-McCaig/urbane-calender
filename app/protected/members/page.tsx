@@ -36,7 +36,7 @@ export default async function MembersPage() {
   // Get all members and invitations after authorization.
   const [members, invitations] = await Promise.all([
     getShopMembers(),
-    getShopInvitations(),
+    currentRole === 'owner' ? getShopInvitations() : Promise.resolve([]),
   ]);
 
   // Get the current user's ID for the isCurrentUser flag in row assembly

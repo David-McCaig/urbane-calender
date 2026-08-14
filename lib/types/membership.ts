@@ -19,21 +19,11 @@ export interface UserShopMembership {
   };
 }
 
-export interface Invitation {
+export interface InvitationSummary {
   id: string;
-  shop_id: string;
   email: string;
   role: MembershipRole;
-  token: string;
   expires_at: string;
-  accepted_at: string | null;
-  created_by: string;
-  created_at: string;
-  // Joined from shops table when queried with select('*, shop:shops(*)')
-  shop?: {
-    id: string;
-    name: string;
-  };
 }
 
 export interface Shop {

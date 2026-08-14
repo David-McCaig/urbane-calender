@@ -7,7 +7,7 @@ import { cookies, headers } from 'next/headers';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { getSiteUrl } from '@/lib/site-url';
-import type { MembershipRole, UserShopMembership, Invitation, Shop } from '@/lib/types/membership';
+import type { MembershipRole, UserShopMembership, InvitationSummary, Shop } from '@/lib/types/membership';
 
 // --- Helpers ---
 
@@ -390,7 +390,7 @@ export async function removeMember(userId: string): Promise<void> {
 export async function createInvitation(
   email: string,
   role: MembershipRole
-): Promise<{ invitation: Invitation; inviteUrl: string; emailSent: boolean }> {
+): Promise<{ inviteUrl: string; emailSent: boolean }> {
   const { supabase, user } = await getCurrentUser();
   const shopId = user.user_metadata?.active_shop_id;
   if (!shopId) throw new Error('No active shop');
@@ -402,7 +402,7 @@ export async function createInvitation(
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + 7);
 
-  const { data: invitation, error } = await supabase
+  const { error } = await supabase
     .from('invitations')
     .insert({
       shop_id: shopId,
@@ -411,9 +411,7 @@ export async function createInvitation(
       token,
       expires_at: expiresAt.toISOString(),
       created_by: user.id,
-    })
-    .select()
-    .single();
+    });
 
   if (error) {
     throw new Error(`Failed to create invitation: ${error.message}`);
@@ -445,7 +443,7 @@ This invitation expires on ${expiresAt.toLocaleDateString()}.`,
     console.error('Failed to send invitation email:', sendError);
   }
 
-  return { invitation: invitation as Invitation, inviteUrl, emailSent };
+  return { inviteUrl, emailSent };
 }
 
 /**
@@ -487,14 +485,14 @@ export async function acceptInvitation(token: string): Promise<string> {
 /**
  * Get all pending invitations for the active shop.
  */
-export async function getShopInvitations(): Promise<Invitation[]> {
+export async function getShopInvitations(): Promise<InvitationSummary[]> {
   const { supabase, user } = await getCurrentUser();
   const shopId = user.user_metadata?.active_shop_id;
   if (!shopId) return [];
 
   const { data, error } = await supabase
     .from('invitations')
-    .select('*')
+    .select('id, email, role, expires_at')
     .eq('shop_id', shopId)
     .is('accepted_at', null)
     .gt('expires_at', new Date().toISOString())
@@ -504,7 +502,7 @@ export async function getShopInvitations(): Promise<Invitation[]> {
     throw new Error(`Failed to fetch invitations: ${error.message}`);
   }
 
-  return data as Invitation[];
+  return data as InvitationSummary[];
 }
 
 /**
