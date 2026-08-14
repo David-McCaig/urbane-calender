@@ -1,6 +1,6 @@
 import { ShopProvider } from '@/lib/context/shop-context';
 import { Navbar } from '@/components/navbar';
-import { getCurrentAccountIdentity } from '@/lib/actions/membership';
+import { getCurrentAccountIdentity } from '@/lib/data/account';
 
 export default async function ProtectedLayout({
   children,
