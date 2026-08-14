@@ -81,7 +81,7 @@ export function OnboardingClient({ userEmail }: OnboardingClientProps) {
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push('/auth/login');
+    router.push('/');
   };
 
   // Auto-skip Lightspeed step if shop already connected
