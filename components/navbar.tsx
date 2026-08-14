@@ -3,12 +3,20 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShopSwitcher } from '@/components/shop-switcher';
-import { LogoutButton } from '@/components/logout-button';
+import { AccountMenu } from '@/components/account-menu';
 import { useActiveShop } from '@/lib/context/shop-context';
 import { canViewMembers } from '@/lib/types/membership';
 import { cn } from '@/lib/utils';
 
-export function Navbar() {
+export function Navbar({
+  email,
+  displayName,
+  avatar,
+}: {
+  email: string;
+  displayName: string;
+  avatar: string;
+}) {
   const pathname = usePathname();
   const { role } = useActiveShop();
 
@@ -32,7 +40,7 @@ export function Navbar() {
               className={cn(
                 'px-3 py-1.5 text-sm rounded-md transition-colors',
                 pathname === link.href
-                  ? 'bg-gray-100 dark:bg-gray-800 font-medium'
+                  ? 'bg-[#ebe7f2] text-[#1b214f] font-medium dark:bg-[#ebe7f2]/15 dark:text-[#ebe7f2]'
                   : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
               )}
             >
@@ -41,7 +49,7 @@ export function Navbar() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <LogoutButton />
+          <AccountMenu email={email} displayName={displayName} avatar={avatar} />
         </div>
       </div>
     </nav>

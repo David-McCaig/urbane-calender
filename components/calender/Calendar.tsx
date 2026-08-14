@@ -205,11 +205,11 @@ export default function Calendar() {
 
         <DragOverlay modifiers={[alignOverlayTopToPointer]}>
           {activeDragOverlay ? (
-            <div className="p-3 bg-blue-100 border-2 border-blue-300 rounded-lg shadow-lg">
-              <div className="font-medium text-sm text-blue-900">
+            <div className="rounded-lg border-2 border-[#1b214f]/30 bg-[#ebe7f2] p-3 shadow-lg">
+              <div className="text-sm font-medium text-[#1b214f]">
                 {activeDragOverlay.title}
               </div>
-              <div className="text-xs text-blue-700">
+              <div className="text-xs text-[#1b214f]/75">
                 {activeDragOverlay.subtitle}
               </div>
             </div>
