@@ -254,29 +254,6 @@ export async function updateMemberRole(
     throw new Error('Only the shop owner can change member roles');
   }
 
-  // If changing away from owner, ensure this isn't the last owner
-  if (role !== 'owner') {
-    const { count, error: countError } = await supabase
-      .from('user_shop_memberships')
-      .select('*', { count: 'exact', head: true })
-      .eq('shop_id', shopId)
-      .eq('role', 'owner');
-
-    if (!countError && count === 1) {
-      // Check if the target user is the sole owner
-      const { data: target } = await supabase
-        .from('user_shop_memberships')
-        .select('role')
-        .eq('shop_id', shopId)
-        .eq('user_id', userId)
-        .single();
-
-      if (target?.role === 'owner') {
-        throw new Error('Cannot change the role of the last owner. Transfer ownership first.');
-      }
-    }
-  }
-
   if (role === 'mechanic') {
     const { data: profile, error: profileError } = await supabase
       .from('shop_profiles')
@@ -343,11 +320,11 @@ export async function updateMemberRole(
     }
   }
 
-  const { error } = await supabase
-    .from('user_shop_memberships')
-    .update({ role })
-    .eq('shop_id', shopId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('update_member_role', {
+    p_shop_id: shopId,
+    p_user_id: userId,
+    p_role: role,
+  });
 
   if (error) {
     throw new Error(`Failed to update role: ${error.message}`);

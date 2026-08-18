@@ -62,9 +62,7 @@ describe('updateMemberRole', () => {
     const profileUserEq = vi.fn().mockReturnValue({ single: profileSingle });
     const profileShopEq = vi.fn().mockReturnValue({ eq: profileUserEq });
     const profileSelect = vi.fn().mockReturnValue({ eq: profileShopEq });
-    const membershipEq = vi.fn().mockResolvedValue({ error: null });
-    const membershipShopEq = vi.fn().mockReturnValue({ eq: membershipEq });
-    const membershipUpdate = vi.fn().mockReturnValue({ eq: membershipShopEq });
+    const rpc = vi.fn().mockResolvedValue({ error: null });
     const roleSingle = vi.fn().mockResolvedValue({ data: { role: 'owner' } });
     const roleUserEq = vi.fn().mockReturnValue({ single: roleSingle });
     const roleShopEq = vi.fn().mockReturnValue({ eq: roleUserEq });
@@ -72,7 +70,7 @@ describe('updateMemberRole', () => {
     const from = vi.fn((table: string) => {
       if (table === 'mechanics') return { update: mechanicsUpdate };
       if (table === 'shop_profiles') return { select: profileSelect };
-      return { select: roleSelect, update: membershipUpdate };
+      return { select: roleSelect };
     });
 
     mocks.createClient.mockResolvedValue({
@@ -88,6 +86,7 @@ describe('updateMemberRole', () => {
         }),
       },
       from,
+      rpc,
     });
 
     await updateMemberRole('member-1', 'sales');
@@ -95,6 +94,10 @@ describe('updateMemberRole', () => {
     expect(mechanicsUpdate).toHaveBeenCalledWith({ is_active: false });
     expect(mechanicsShopEq).toHaveBeenCalledWith('shop_id', 'shop-1');
     expect(mechanicsEq).toHaveBeenCalledWith('profile_id', 'profile-1');
-    expect(membershipUpdate).toHaveBeenCalledWith({ role: 'sales' });
+    expect(rpc).toHaveBeenCalledWith('update_member_role', {
+      p_shop_id: 'shop-1',
+      p_user_id: 'member-1',
+      p_role: 'sales',
+    });
   });
 });
