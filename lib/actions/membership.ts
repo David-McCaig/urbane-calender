@@ -345,11 +345,10 @@ export async function removeMember(userId: string): Promise<void> {
     throw new Error('You cannot remove yourself. Transfer ownership first or delete the shop.');
   }
 
-  const { error } = await supabase
-    .from('user_shop_memberships')
-    .delete()
-    .eq('shop_id', shopId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('remove_shop_member', {
+    p_shop_id: shopId,
+    p_user_id: userId,
+  });
 
   if (error) {
     throw new Error(`Failed to remove member: ${error.message}`);
