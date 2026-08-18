@@ -254,100 +254,11 @@ export async function updateMemberRole(
     throw new Error('Only the shop owner can change member roles');
   }
 
-  // If changing away from owner, ensure this isn't the last owner
-  if (role !== 'owner') {
-    const { count, error: countError } = await supabase
-      .from('user_shop_memberships')
-      .select('*', { count: 'exact', head: true })
-      .eq('shop_id', shopId)
-      .eq('role', 'owner');
-
-    if (!countError && count === 1) {
-      // Check if the target user is the sole owner
-      const { data: target } = await supabase
-        .from('user_shop_memberships')
-        .select('role')
-        .eq('shop_id', shopId)
-        .eq('user_id', userId)
-        .single();
-
-      if (target?.role === 'owner') {
-        throw new Error('Cannot change the role of the last owner. Transfer ownership first.');
-      }
-    }
-  }
-
-  if (role === 'mechanic') {
-    const { data: profile, error: profileError } = await supabase
-      .from('shop_profiles')
-      .select('id, display_name, avatar')
-      .eq('shop_id', shopId)
-      .eq('user_id', userId)
-      .single();
-
-    if (profileError) {
-      throw new Error(`Failed to find member profile: ${profileError.message}`);
-    }
-
-    const { data: existingMechanic, error: mechanicLookupError } = await supabase
-      .from('mechanics')
-      .select('id')
-      .eq('profile_id', profile.id)
-      .maybeSingle();
-
-    if (mechanicLookupError) {
-      throw new Error(`Failed to check mechanic: ${mechanicLookupError.message}`);
-    }
-
-    if (!existingMechanic) {
-      const { error: mechanicError } = await supabase.from('mechanics').insert({
-        shop_id: shopId,
-        profile_id: profile.id,
-        specialty: 'Mechanic',
-        is_active: true,
-      });
-
-      if (mechanicError) {
-        throw new Error(`Failed to create mechanic: ${mechanicError.message}`);
-      }
-    } else {
-      const { error: mechanicError } = await supabase
-        .from('mechanics')
-        .update({ is_active: true })
-        .eq('id', existingMechanic.id);
-
-      if (mechanicError) {
-        throw new Error(`Failed to reactivate mechanic: ${mechanicError.message}`);
-      }
-    }
-  } else if (role === 'sales') {
-    const { data: profile, error: profileError } = await supabase
-      .from('shop_profiles')
-      .select('id')
-      .eq('shop_id', shopId)
-      .eq('user_id', userId)
-      .single();
-
-    if (profileError) {
-      throw new Error(`Failed to find member profile: ${profileError.message}`);
-    }
-
-    const { error: mechanicError } = await supabase
-      .from('mechanics')
-      .update({ is_active: false })
-      .eq('shop_id', shopId)
-      .eq('profile_id', profile.id);
-
-    if (mechanicError) {
-      throw new Error(`Failed to deactivate mechanic: ${mechanicError.message}`);
-    }
-  }
-
-  const { error } = await supabase
-    .from('user_shop_memberships')
-    .update({ role })
-    .eq('shop_id', shopId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('update_member_role', {
+    p_shop_id: shopId,
+    p_user_id: userId,
+    p_role: role,
+  });
 
   if (error) {
     throw new Error(`Failed to update role: ${error.message}`);
@@ -368,11 +279,10 @@ export async function removeMember(userId: string): Promise<void> {
     throw new Error('You cannot remove yourself. Transfer ownership first or delete the shop.');
   }
 
-  const { error } = await supabase
-    .from('user_shop_memberships')
-    .delete()
-    .eq('shop_id', shopId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('remove_shop_member', {
+    p_shop_id: shopId,
+    p_user_id: userId,
+  });
 
   if (error) {
     throw new Error(`Failed to remove member: ${error.message}`);
