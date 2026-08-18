@@ -54,24 +54,13 @@ describe('updateMemberRole', () => {
     vi.clearAllMocks();
   });
 
-  it('deactivates the mechanic when assigning sales', async () => {
-    const mechanicsEq = vi.fn().mockResolvedValue({ error: null });
-    const mechanicsShopEq = vi.fn().mockReturnValue({ eq: mechanicsEq });
-    const mechanicsUpdate = vi.fn().mockReturnValue({ eq: mechanicsShopEq });
-    const profileSingle = vi.fn().mockResolvedValue({ data: { id: 'profile-1' }, error: null });
-    const profileUserEq = vi.fn().mockReturnValue({ single: profileSingle });
-    const profileShopEq = vi.fn().mockReturnValue({ eq: profileUserEq });
-    const profileSelect = vi.fn().mockReturnValue({ eq: profileShopEq });
+  it('updates the role and mechanic state through one database function', async () => {
     const rpc = vi.fn().mockResolvedValue({ error: null });
     const roleSingle = vi.fn().mockResolvedValue({ data: { role: 'owner' } });
     const roleUserEq = vi.fn().mockReturnValue({ single: roleSingle });
     const roleShopEq = vi.fn().mockReturnValue({ eq: roleUserEq });
     const roleSelect = vi.fn().mockReturnValue({ eq: roleShopEq });
-    const from = vi.fn((table: string) => {
-      if (table === 'mechanics') return { update: mechanicsUpdate };
-      if (table === 'shop_profiles') return { select: profileSelect };
-      return { select: roleSelect };
-    });
+    const from = vi.fn().mockReturnValue({ select: roleSelect });
 
     mocks.createClient.mockResolvedValue({
       auth: {
@@ -91,9 +80,6 @@ describe('updateMemberRole', () => {
 
     await updateMemberRole('member-1', 'sales');
 
-    expect(mechanicsUpdate).toHaveBeenCalledWith({ is_active: false });
-    expect(mechanicsShopEq).toHaveBeenCalledWith('shop_id', 'shop-1');
-    expect(mechanicsEq).toHaveBeenCalledWith('profile_id', 'profile-1');
     expect(rpc).toHaveBeenCalledWith('update_member_role', {
       p_shop_id: 'shop-1',
       p_user_id: 'member-1',

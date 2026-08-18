@@ -11,6 +11,7 @@ AS $$
 DECLARE
   v_caller_id UUID := auth.uid();
   v_current_role public.membership_role;
+  v_profile_id UUID;
 BEGIN
   IF v_caller_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -59,6 +60,35 @@ BEGIN
   SET role = p_role
   WHERE shop_id = p_shop_id
     AND user_id = p_user_id;
+
+  IF p_role IN ('mechanic', 'sales') THEN
+    SELECT id
+    INTO v_profile_id
+    FROM public.shop_profiles
+    WHERE shop_id = p_shop_id
+      AND user_id = p_user_id;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Member profile not found';
+    END IF;
+  END IF;
+
+  IF p_role = 'mechanic' THEN
+    UPDATE public.mechanics
+    SET is_active = TRUE
+    WHERE shop_id = p_shop_id
+      AND profile_id = v_profile_id;
+
+    IF NOT FOUND THEN
+      INSERT INTO public.mechanics (shop_id, profile_id, specialty, is_active)
+      VALUES (p_shop_id, v_profile_id, 'Mechanic', TRUE);
+    END IF;
+  ELSIF p_role = 'sales' THEN
+    UPDATE public.mechanics
+    SET is_active = FALSE
+    WHERE shop_id = p_shop_id
+      AND profile_id = v_profile_id;
+  END IF;
 END;
 $$;
 
