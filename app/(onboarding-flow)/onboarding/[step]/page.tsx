@@ -6,9 +6,9 @@ import {
 import { getCurrentAccountIdentity } from '@/lib/data/account';
 import { getMemberRows } from '@/lib/data/members';
 import { MembersClient } from '@/app/protected/members/members-client';
-import { OnboardingClient } from '@/app/onboarding/onboarding-client';
-import { OnboardingStepContent } from '@/components/ui/onboarding-stepper';
-import { LightspeedConnected } from '@/app/onboarding/lightspeed-connected';
+import { LightspeedConnected } from '@/components/onboarding/lightspeed-connected';
+import { OnboardingClient } from '@/components/onboarding/onboarding-client';
+import { OnboardingStepContent } from '@/components/onboarding/onboarding-stepper';
 
 export default async function OnboardingStepPage({
   params,

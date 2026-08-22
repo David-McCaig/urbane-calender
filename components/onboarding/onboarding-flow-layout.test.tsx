@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => search,
 }));
 
-import { OnboardingFlowLayout } from '@/components/ui/onboarding-flow-layout';
+import { OnboardingFlowLayout } from '@/components/onboarding/onboarding-flow-layout';
 
 afterEach(() => {
   cleanup();

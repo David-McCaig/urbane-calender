@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { OnboardingStepContent } from '@/components/ui/onboarding-stepper';
+import { OnboardingStepContent } from '@/components/onboarding/onboarding-stepper';
 
 export default function Page() {
   return (

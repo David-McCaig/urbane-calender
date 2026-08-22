@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { OnboardingStepper } from '@/components/ui/onboarding-stepper';
+import { OnboardingStepper } from '@/components/onboarding/onboarding-stepper';
 
 export function OnboardingFlowLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

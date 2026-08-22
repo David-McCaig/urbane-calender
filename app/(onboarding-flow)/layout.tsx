@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { OnboardingFlowLayout } from '@/components/ui/onboarding-flow-layout';
-import { OnboardingStepper } from '@/components/ui/onboarding-stepper';
+import { OnboardingFlowLayout } from '@/components/onboarding/onboarding-flow-layout';
+import { OnboardingStepper } from '@/components/onboarding/onboarding-stepper';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

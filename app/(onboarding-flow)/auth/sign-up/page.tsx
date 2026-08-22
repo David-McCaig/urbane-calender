@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { SignUpForm } from '@/components/sign-up-form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPendingInvitation } from '@/lib/data/invitations';
-import { OnboardingStepContent } from '@/components/ui/onboarding-stepper';
+import { OnboardingStepContent } from '@/components/onboarding/onboarding-stepper';
 
 function SignUpFormSkeleton() {
   return (

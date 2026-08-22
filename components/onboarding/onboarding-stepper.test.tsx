@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   OnboardingStepContent,
   OnboardingStepper,
-} from '@/components/ui/onboarding-stepper';
+} from '@/components/onboarding/onboarding-stepper';
 
 afterEach(cleanup);
 

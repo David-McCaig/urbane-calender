@@ -28,13 +28,13 @@ vi.mock('@/lib/data/account', () => ({
 vi.mock('@/app/protected/members/members-client', () => ({
   MembersClient: vi.fn(() => null),
 }));
-vi.mock('@/app/onboarding/onboarding-client', () => ({
+vi.mock('@/components/onboarding/onboarding-client', () => ({
   OnboardingClient: vi.fn(() => null),
 }));
 
 import OnboardingStepPage from '@/app/(onboarding-flow)/onboarding/[step]/page';
 import { MembersClient } from '@/app/protected/members/members-client';
-import { OnboardingStepContent } from '@/components/ui/onboarding-stepper';
+import { OnboardingStepContent } from '@/components/onboarding/onboarding-stepper';
 
 describe('OnboardingStepPage', () => {
   beforeEach(() => {
