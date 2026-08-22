@@ -40,4 +40,14 @@ describe('OnboardingFlowLayout', () => {
     expect(screen.queryByLabelText('Onboarding progress')).not.toBeInTheDocument();
     expect(screen.getByText('Sign up form')).toBeVisible();
   });
+
+  it('keeps the owner onboarding steps hidden on invited sign-up success', () => {
+    pathname = '/auth/sign-up-success';
+    search = new URLSearchParams('invited=true');
+
+    render(<OnboardingFlowLayout><p>Check your email</p></OnboardingFlowLayout>);
+
+    expect(screen.queryByLabelText('Onboarding progress')).not.toBeInTheDocument();
+    expect(screen.getByText('Check your email')).toBeVisible();
+  });
 });

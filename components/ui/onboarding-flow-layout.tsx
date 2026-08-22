@@ -19,7 +19,7 @@ export function OnboardingFlowLayout({ children }: { children: React.ReactNode }
   return step
     ? <OnboardingStepper
         step={step}
-        showProgress={step !== 'account' || !searchParams.has('inviteToken')}
+        showProgress={step !== 'account' || (!searchParams.has('inviteToken') && searchParams.get('invited') !== 'true')}
       >
         {children}
       </OnboardingStepper>

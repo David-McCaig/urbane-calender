@@ -66,7 +66,7 @@ export function SignUpForm({
       // If no session was created (email confirmation required), show the
       // sign-up success page so the user knows to check their email.
       if (!data.session) {
-        router.push("/auth/sign-up-success");
+        router.push(`/auth/sign-up-success${inviteTokenParam ? "?invited=true" : ""}`);
       } else if (inviteTokenParam) {
         // Auto-accept the invitation and go straight to the app
         await acceptInvitation(inviteTokenParam);
