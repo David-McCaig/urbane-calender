@@ -79,6 +79,7 @@ export default async function OnboardingStepPage({
   return (
     <OnboardingStepContent
       step="mechanics"
+      backHref={null}
       nextLabel={rows.some((row) => row.role === 'mechanic' && !row.isCurrentUser)
         ? 'Finish setup'
         : 'Skip for now'}

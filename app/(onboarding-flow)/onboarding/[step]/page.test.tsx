@@ -52,6 +52,7 @@ describe('OnboardingStepPage', () => {
 
     expect(result.type).toBe(OnboardingStepContent);
     expect(result.props.step).toBe('mechanics');
+    expect(result.props.backHref).toBeNull();
     expect(result.props.children.type).toBe(MembersClient);
     expect(result.props.children.props).toMatchObject({
       onboarding: true,
