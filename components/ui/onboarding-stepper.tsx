@@ -15,23 +15,26 @@ type OnboardingStep = (typeof steps)[number]['slug'];
 export function OnboardingStepper({
   step,
   children,
+  showProgress = true,
 }: {
   step: OnboardingStep;
   children: React.ReactNode;
+  showProgress?: boolean;
 }) {
   const currentStep = steps.findIndex(({ slug }) => slug === step);
 
   return (
     <main className="flex min-h-svh w-full items-center justify-center bg-muted/20 p-4 md:p-10">
       <div className="w-full max-w-4xl">
-        <nav aria-label="Onboarding progress" className="mx-auto mb-6 max-w-3xl md:mb-8">
-          <ol className="flex items-start justify-center">
-            {steps.map(({ slug, label }, index) => {
-              const complete = index < currentStep;
-              const current = index === currentStep;
+        {showProgress && (
+          <nav aria-label="Onboarding progress" className="mx-auto mb-6 max-w-3xl md:mb-8">
+            <ol className="flex items-start justify-center">
+              {steps.map(({ slug, label }, index) => {
+                const complete = index < currentStep;
+                const current = index === currentStep;
 
-              return (
-                <li key={slug} className="flex flex-1 items-start last:flex-none">
+                return (
+                  <li key={slug} className="flex flex-1 items-start last:flex-none">
                   <div className="flex flex-col items-center gap-2">
                     <span
                       aria-current={current ? 'step' : undefined}
@@ -62,11 +65,12 @@ export function OnboardingStepper({
                       />
                     </span>
                   )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
 
         <section className="flex min-h-[36rem] w-full flex-col p-4 md:p-6">
           {children}

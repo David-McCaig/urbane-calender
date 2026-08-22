@@ -1,10 +1,11 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { OnboardingStepper } from '@/components/ui/onboarding-stepper';
 
 export function OnboardingFlowLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const step = pathname.startsWith('/auth/sign-up')
     ? 'account'
     : pathname.startsWith('/onboarding/lightspeed')
@@ -16,6 +17,11 @@ export function OnboardingFlowLayout({ children }: { children: React.ReactNode }
           : null;
 
   return step
-    ? <OnboardingStepper step={step}>{children}</OnboardingStepper>
+    ? <OnboardingStepper
+        step={step}
+        showProgress={step !== 'account' || !searchParams.has('inviteToken')}
+      >
+        {children}
+      </OnboardingStepper>
     : children;
 }

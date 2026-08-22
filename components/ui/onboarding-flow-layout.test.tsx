@@ -2,14 +2,20 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let pathname = '/auth/sign-up';
+let search = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
+  useSearchParams: () => search,
 }));
 
 import { OnboardingFlowLayout } from '@/components/ui/onboarding-flow-layout';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  pathname = '/auth/sign-up';
+  search = new URLSearchParams();
+});
 
 describe('OnboardingFlowLayout', () => {
   it('keeps the stepper while the onboarding route changes', () => {
@@ -24,5 +30,14 @@ describe('OnboardingFlowLayout', () => {
 
     expect(screen.getByLabelText('Shop: current step')).toBeVisible();
     expect(screen.getByText('Shop form')).toBeVisible();
+  });
+
+  it('hides the owner onboarding steps for an invited user', () => {
+    search = new URLSearchParams('inviteToken=token');
+
+    render(<OnboardingFlowLayout><p>Sign up form</p></OnboardingFlowLayout>);
+
+    expect(screen.queryByLabelText('Onboarding progress')).not.toBeInTheDocument();
+    expect(screen.getByText('Sign up form')).toBeVisible();
   });
 });
