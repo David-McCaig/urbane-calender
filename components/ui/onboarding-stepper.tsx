@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 const steps = [
-  { slug: 'account', label: 'Sign up' },
-  { slug: 'shop', label: 'Shop' },
-  { slug: 'lightspeed', label: 'Lightspeed' },
-  { slug: 'mechanics', label: 'Mechanics' },
+  { slug: 'account', label: 'Create account' },
+  { slug: 'shop', label: 'Set up shop' },
+  { slug: 'lightspeed', label: 'Connect Lightspeed' },
+  { slug: 'mechanics', label: 'Add mechanics' },
 ] as const;
 
 type OnboardingStep = (typeof steps)[number]['slug'];

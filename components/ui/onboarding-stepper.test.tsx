@@ -17,8 +17,8 @@ describe('OnboardingStepper', () => {
       </OnboardingStepper>,
     );
 
-    expect(screen.getByLabelText('Sign up: current step')).toBeVisible();
-    expect(screen.getByLabelText('Shop: upcoming')).toHaveTextContent('2');
+    expect(screen.getByLabelText('Create account: current step')).toBeVisible();
+    expect(screen.getByLabelText('Set up shop: upcoming')).toHaveTextContent('2');
     expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Skip for now' })).not.toBeInTheDocument();
   });
@@ -33,13 +33,13 @@ describe('OnboardingStepper', () => {
     );
 
     expect(screen.getByText('Connect your account')).toBeVisible();
-    expect(screen.getByLabelText('Lightspeed: current step')).toHaveAttribute(
+    expect(screen.getByLabelText('Connect Lightspeed: current step')).toHaveAttribute(
       'aria-current',
       'step',
     );
-    expect(screen.getByLabelText('Shop: complete')).toBeVisible();
-    expect(screen.getByLabelText('Shop: complete')).toHaveClass('bg-green-600');
-    expect(screen.getByLabelText('Mechanics: upcoming')).toHaveTextContent('4');
+    expect(screen.getByLabelText('Set up shop: complete')).toBeVisible();
+    expect(screen.getByLabelText('Set up shop: complete')).toHaveClass('bg-green-600');
+    expect(screen.getByLabelText('Add mechanics: upcoming')).toHaveTextContent('4');
     expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip for now' })).toHaveAttribute(
       'href',

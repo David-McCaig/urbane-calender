@@ -23,12 +23,12 @@ describe('OnboardingFlowLayout', () => {
       <OnboardingFlowLayout><p>Sign up form</p></OnboardingFlowLayout>,
     );
 
-    expect(screen.getByLabelText('Sign up: current step')).toBeVisible();
+    expect(screen.getByLabelText('Create account: current step')).toBeVisible();
 
     pathname = '/onboarding/shop';
     rerender(<OnboardingFlowLayout><p>Shop form</p></OnboardingFlowLayout>);
 
-    expect(screen.getByLabelText('Shop: current step')).toBeVisible();
+    expect(screen.getByLabelText('Set up shop: current step')).toBeVisible();
     expect(screen.getByText('Shop form')).toBeVisible();
   });
 
