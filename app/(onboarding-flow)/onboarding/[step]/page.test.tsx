@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getCurrentUserRole: vi.fn(),
+  getCurrentAccountIdentity: vi.fn(),
   getMemberRows: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('not-found');
@@ -21,16 +22,14 @@ vi.mock('@/lib/actions/membership', () => ({
   resolveActiveShop: mocks.resolveActiveShop,
 }));
 vi.mock('@/lib/data/members', () => ({ getMemberRows: mocks.getMemberRows }));
+vi.mock('@/lib/data/account', () => ({
+  getCurrentAccountIdentity: mocks.getCurrentAccountIdentity,
+}));
 vi.mock('@/app/protected/members/members-client', () => ({
   MembersClient: vi.fn(() => null),
 }));
 vi.mock('@/app/onboarding/onboarding-client', () => ({
   OnboardingClient: vi.fn(() => null),
-}));
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn().mockResolvedValue({
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: 'owner@example.com' } } }) },
-  }),
 }));
 
 import OnboardingStepPage from '@/app/(onboarding-flow)/onboarding/[step]/page';
@@ -38,7 +37,10 @@ import { MembersClient } from '@/app/protected/members/members-client';
 import { OnboardingStepContent } from '@/components/ui/onboarding-stepper';
 
 describe('OnboardingStepPage', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getCurrentAccountIdentity.mockResolvedValue({ email: 'owner@example.com' });
+  });
 
   it('restores the mechanics step from the URL and active shop', async () => {
     mocks.resolveActiveShop.mockResolvedValue('shop-1');

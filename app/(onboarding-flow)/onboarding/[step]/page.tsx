@@ -1,9 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import {
   getCurrentUserRole,
   resolveActiveShop,
 } from '@/lib/actions/membership';
+import { getCurrentAccountIdentity } from '@/lib/data/account';
 import { getMemberRows } from '@/lib/data/members';
 import { MembersClient } from '@/app/protected/members/members-client';
 import { OnboardingClient } from '@/app/onboarding/onboarding-client';
@@ -33,14 +33,13 @@ export default async function OnboardingStepPage({
     throw error;
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { email } = await getCurrentAccountIdentity();
 
   if (step === 'shop') {
     if (shopId) redirect('/protected');
     return (
       <OnboardingStepContent step="shop">
-        <OnboardingClient step="shop" userEmail={user?.email} />
+        <OnboardingClient step="shop" userEmail={email} />
       </OnboardingStepContent>
     );
   }
@@ -55,7 +54,7 @@ export default async function OnboardingStepPage({
       <OnboardingStepContent step="lightspeed">
         <OnboardingClient
           step="lightspeed"
-          userEmail={user?.email}
+          userEmail={email}
           oauthError={Boolean(error)}
         />
       </OnboardingStepContent>
