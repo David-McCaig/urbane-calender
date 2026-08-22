@@ -72,7 +72,7 @@ export function SignUpForm({
         await acceptInvitation(inviteTokenParam);
         router.push("/protected");
       } else {
-        router.push("/onboarding");
+        router.push("/onboarding/shop");
       }
     } catch (err: unknown) {
       setError(getErrorMessage(err, "An error occurred"));

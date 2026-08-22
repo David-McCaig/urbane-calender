@@ -12,23 +12,25 @@ import { initiateLightspeedAuth } from "@/lib/actions/light-speed";
 //data
 import { isTokenValid } from "@/lib/actions/light-speed";
 
-export default function AuthButton() {
+export default function AuthButton({ returnTo = "/protected" }: { returnTo?: string }) {
     const router = useRouter();
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        await initiateLightspeedAuth();
+        await initiateLightspeedAuth(returnTo);
     };
 
     useEffect(() => {
+        if (returnTo !== "/protected") return;
+
         const checkTokenValidity = async () => {
             const tokenValid = await isTokenValid();
             if (tokenValid) {
-                router.push("/protected");
+                router.push(returnTo);
             }
         }
         checkTokenValidity();
-    },[router])
+    },[returnTo, router])
 
     return (
         <ClientOnly fallback={

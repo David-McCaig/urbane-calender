@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const storedState = request.cookies.get("lightspeed_oauth_state")?.value;
   if (!code || !state || state !== storedState) {
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_invalid_state", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_invalid_state"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   )?.value;
   if (!codeVerifier) {
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_invalid_pkce", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_invalid_pkce"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       tokenResponse.status,
     );
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_token_exchange_failed", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_token_exchange_failed"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   } catch {
     console.error("[Lightspeed Callback] Failed to parse token response JSON");
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_token_parse_failed", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_token_parse_failed"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
   if (membership?.role !== "owner") {
     console.error("[Lightspeed Callback] User is not an owner of shop");
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_unauthorized_shop", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_unauthorized_shop"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -127,7 +127,7 @@ export async function GET(request: NextRequest) {
 
   if (!accountId) {
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_account_lookup_failed", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_account_lookup_failed"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -150,7 +150,7 @@ export async function GET(request: NextRequest) {
   if (dbError) {
     console.error("[Lightspeed Callback] DB upsert failed:", dbError);
     const errorResponse = NextResponse.redirect(
-      new URL("/protected?error=lightspeed_store_failed", baseUrl),
+      new URL(getErrorPath(request, "lightspeed_store_failed"), baseUrl),
     );
     clearOAuthCookies(errorResponse);
     return errorResponse;
@@ -168,9 +168,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // 7. Redirect to protected page, clear OAuth cookies
+  // 7. Return to the flow that initiated OAuth, clear transient cookies
+  const returnTo = request.cookies.get("lightspeed_oauth_return_to")?.value ===
+    "/onboarding/mechanics"
+    ? "/onboarding/mechanics?lightspeed=connected"
+    : "/protected";
   const response = NextResponse.redirect(
-    new URL("/protected?lightspeed=connected", baseUrl),
+    new URL(returnTo, baseUrl),
   );
   clearOAuthCookies(response);
   // Also clear old cookie-based token storage for backward compat
@@ -180,11 +184,21 @@ export async function GET(request: NextRequest) {
   return response;
 }
 
+function getErrorPath(request: NextRequest, error: string) {
+  const onboarding = request.cookies.get("lightspeed_oauth_return_to")?.value ===
+    "/onboarding/mechanics";
+  return `${onboarding ? "/onboarding/lightspeed" : "/protected"}?error=${error}`;
+}
+
 /** Clear transient OAuth cookies. */
 function clearOAuthCookies(response: NextResponse) {
   response.cookies.set("lightspeed_oauth_state", "", { maxAge: 0, path: "/" });
   response.cookies.set("lightspeed_oauth_shop_id", "", { maxAge: 0, path: "/" });
   response.cookies.set("lightspeed_oauth_code_verifier", "", {
+    maxAge: 0,
+    path: "/auth/callback",
+  });
+  response.cookies.set("lightspeed_oauth_return_to", "", {
     maxAge: 0,
     path: "/auth/callback",
   });

@@ -251,7 +251,7 @@ function logLightspeedRateLimitHeaders(response: Response): void {
  * stores it alongside the active shop ID in httpOnly cookies, and redirects
  * to the Lightspeed authorize page.
  */
-export async function initiateLightspeedAuth() {
+export async function initiateLightspeedAuth(returnTo = "/protected") {
   const supabase = await createClient();
   const {
     data: { user },
@@ -276,6 +276,10 @@ export async function initiateLightspeedAuth() {
   if (membership?.role !== "owner") {
     throw new Error("Only shop owners can connect Lightspeed");
   }
+
+  const safeReturnTo = returnTo === "/onboarding/mechanics"
+    ? returnTo
+    : "/protected";
 
   const state = randomBytes(16).toString("hex");
   const codeVerifier = randomBytes(48).toString("base64url");
@@ -304,6 +308,13 @@ export async function initiateLightspeedAuth() {
     sameSite: "lax",
     path: "/auth/callback",
     maxAge: 600, // 10 minutes
+  });
+  cookieStore.set("lightspeed_oauth_return_to", safeReturnTo, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 600,
   });
 
   const clientId = process.env.LIGHTSPEED_CLIENT_ID;
