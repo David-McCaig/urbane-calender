@@ -68,7 +68,7 @@ const ROLE_BADGE_VARIANT: Record<
   sales: 'outline',
 };
 
-const ROLE_OPTIONS: MembershipRole[] = ['sales', 'mechanic', 'manager', 'owner'];
+const ROLE_OPTIONS: MembershipRole[] = ['sales', 'mechanic', 'owner'];
 
 const STATUS_STYLES: Record<MemberRow['status'], { label: string; className: string }> = {
   active: { label: 'Active', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
@@ -261,7 +261,6 @@ export function MembersClient({
                     <SelectContent>
                       <SelectItem value="sales">Sales</SelectItem>
                       <SelectItem value="mechanic">Mechanic</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="owner">Owner</SelectItem>
                     </SelectContent>
                   </Select>
@@ -402,7 +401,7 @@ export function MembersClient({
                               disabled={updatingUser === row.userId}
                             >
                               <SelectTrigger className="h-7 w-[110px] text-xs">
-                                <SelectValue />
+                                <SelectValue>{ROLE_LABELS[row.role]}</SelectValue>
                               </SelectTrigger>
                               <SelectContent>
                                 {ROLE_OPTIONS.map((role) => (
