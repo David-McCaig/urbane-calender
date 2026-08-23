@@ -3,7 +3,12 @@ import { resolveActiveShop, getCurrentUserRole } from "@/lib/actions/membership"
 import { getValidAccessToken } from "@/lib/lightspeed/api";
 import { IntegrationsClient } from "./integrations-client";
 
-export default async function IntegrationsPage() {
+export default async function IntegrationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   let shopId: string | null;
   try {
     shopId = await resolveActiveShop();
@@ -53,6 +58,7 @@ export default async function IntegrationsPage() {
       accountName={accountName}
       accountError={accountError}
       currentRole={currentRole}
+      oauthError={Boolean(error)}
     />
   );
 }

@@ -83,12 +83,31 @@ describe("initiateLightspeedAuth", () => {
     );
   });
 
+  it("keeps OAuth cookies alive through the Lightspeed login flow", async () => {
+    await initiateLightspeedAuth();
+
+    expect(mocks.cookieSet).toHaveBeenCalledTimes(4);
+    for (const [, , options] of mocks.cookieSet.mock.calls) {
+      expect(options).toMatchObject({ maxAge: 60 * 60 });
+    }
+  });
+
   it("stores the validated onboarding return path", async () => {
     await initiateLightspeedAuth("/onboarding/mechanics");
 
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       "lightspeed_oauth_return_to",
       "/onboarding/mechanics",
+      expect.objectContaining({ path: "/auth/callback" }),
+    );
+  });
+
+  it("stores the integrations return path", async () => {
+    await initiateLightspeedAuth("/protected/integrations");
+
+    expect(mocks.cookieSet).toHaveBeenCalledWith(
+      "lightspeed_oauth_return_to",
+      "/protected/integrations",
       expect.objectContaining({ path: "/auth/callback" }),
     );
   });
