@@ -15,6 +15,11 @@ export function CalendarGridSkeleton({
   const visibleSlots = getVisibleSlots(calendarHours);
 
   return (
+    <>
+      <div className="mb-6 flex items-center justify-between">
+        <Skeleton className="h-10 w-80" />
+        <Skeleton className="h-10 w-56" />
+      </div>
     <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
       {/* Header Row */}
       <div className="flex border-b">
@@ -80,5 +85,6 @@ export function CalendarGridSkeleton({
         </div>
       </div>
     </div>
+    </>
   );
 }
