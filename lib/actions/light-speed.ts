@@ -25,6 +25,7 @@ import type {
 
 const WORK_ORDER_HYDRATION_DEDUPE_MS = 10_000;
 const LIGHTSPEED_HYDRATION_TIMEOUT_MS = 8_000;
+const LIGHTSPEED_OAUTH_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
 type LightspeedRecord = Record<string, unknown>;
 
@@ -293,28 +294,28 @@ export async function initiateLightspeedAuth(returnTo = "/protected") {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 600, // 10 minutes
+    maxAge: LIGHTSPEED_OAUTH_COOKIE_MAX_AGE_SECONDS,
   });
   cookieStore.set("lightspeed_oauth_shop_id", shopId, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 600, // 10 minutes
+    maxAge: LIGHTSPEED_OAUTH_COOKIE_MAX_AGE_SECONDS,
   });
   cookieStore.set("lightspeed_oauth_code_verifier", codeVerifier, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/auth/callback",
-    maxAge: 600, // 10 minutes
+    maxAge: LIGHTSPEED_OAUTH_COOKIE_MAX_AGE_SECONDS,
   });
   cookieStore.set("lightspeed_oauth_return_to", safeReturnTo, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/auth/callback",
-    maxAge: 600,
+    maxAge: LIGHTSPEED_OAUTH_COOKIE_MAX_AGE_SECONDS,
   });
 
   const clientId = process.env.LIGHTSPEED_CLIENT_ID;
