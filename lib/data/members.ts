@@ -72,7 +72,7 @@ export async function getMemberRows(
       joinedAt: null,
       expiresAt: invitation.expires_at,
       isCurrentUser: false,
-      schedulable: invitation.schedulable,
+      schedulable: false,
       userId: null,
       invitationId: invitation.id,
     })),

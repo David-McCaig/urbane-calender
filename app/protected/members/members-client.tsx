@@ -99,7 +99,6 @@ export function MembersClient({
   // Invitation form state
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<MembershipRole>('mechanic');
-  const [inviteSchedulable, setInviteSchedulable] = useState(true);
   const [inviteResult, setInviteResult] = useState<{ inviteUrl: string; emailSent: boolean; email: string } | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteLoading, setInviteLoading] = useState(false);
@@ -123,11 +122,7 @@ export function MembersClient({
     setInviteLoading(true);
 
     try {
-      const result = await createInvitation(
-        inviteEmail.trim(),
-        inviteRole,
-        inviteRole !== 'sales' && inviteSchedulable,
-      );
+      const result = await createInvitation(inviteEmail.trim(), inviteRole);
       setInviteResult({ inviteUrl: result.inviteUrl, emailSent: result.emailSent, email: inviteEmail.trim() });
       setInviteEmail('');
       router.refresh();
@@ -274,10 +269,9 @@ export function MembersClient({
                   <Label htmlFor="invite-role">Role</Label>
                   <Select
                     value={inviteRole}
-                    onValueChange={(value: MembershipRole) => {
-                      setInviteRole(value);
-                      if (value === 'sales') setInviteSchedulable(false);
-                    }}
+                    onValueChange={(value: MembershipRole) =>
+                      setInviteRole(value)
+                    }
                   >
                     <SelectTrigger className="h-9 w-[130px]">
                       <SelectValue />
@@ -286,22 +280,6 @@ export function MembersClient({
                       <SelectItem value="sales">Sales</SelectItem>
                       <SelectItem value="mechanic">Mechanic</SelectItem>
                       <SelectItem value="owner">Owner</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>}
-                {!onboarding && <div className="grid gap-2">
-                  <Label htmlFor="invite-calendar">Calendar</Label>
-                  <Select
-                    value={inviteSchedulable ? 'shown' : 'hidden'}
-                    disabled={inviteRole === 'sales'}
-                    onValueChange={(value) => setInviteSchedulable(value === 'shown')}
-                  >
-                    <SelectTrigger id="invite-calendar" className="h-9 w-[110px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="shown">Shown</SelectItem>
-                      <SelectItem value="hidden">Hidden</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>}
@@ -491,9 +469,7 @@ export function MembersClient({
                       {/* Calendar visibility */}
                       <td className="px-4 py-3">
                         {row.status !== 'active' ? (
-                          <span className="text-xs text-muted-foreground">
-                            {row.role === 'sales' ? 'Not eligible' : row.schedulable ? 'Shown' : 'Hidden'}
-                          </span>
+                          <span className="text-xs text-muted-foreground">Pending</span>
                         ) : row.role === 'sales' ? (
                           <span className="text-xs text-muted-foreground">Not eligible</span>
                         ) : isOwner ? (

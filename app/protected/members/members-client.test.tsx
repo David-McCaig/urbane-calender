@@ -36,13 +36,6 @@ describe('MembersClient', () => {
     expect(screen.getByRole('heading', { name: 'Add mechanics' })).toBeVisible();
     expect(screen.getByText('Invite a mechanic')).toBeVisible();
     expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Calendar' })).not.toBeInTheDocument();
-  });
-
-  it('includes calendar visibility when inviting a member', () => {
-    render(<MembersClient currentRole="owner" shopId="shop-1" rows={[]} />);
-
-    expect(screen.getByRole('combobox', { name: 'Calendar' })).toHaveTextContent('Shown');
   });
 
   it('explains why the only owner cannot change roles', () => {

@@ -315,13 +315,8 @@ export async function removeMember(userId: string): Promise<void> {
  */
 export async function createInvitation(
   email: string,
-  role: MembershipRole,
-  schedulable = true,
+  role: MembershipRole
 ): Promise<{ inviteUrl: string; emailSent: boolean }> {
-  if (typeof schedulable !== 'boolean') {
-    throw new Error('Invalid calendar visibility');
-  }
-
   const { supabase, user } = await getCurrentUser();
   const shopId = user.user_metadata?.active_shop_id;
   if (!shopId) throw new Error('No active shop');
@@ -339,7 +334,6 @@ export async function createInvitation(
       shop_id: shopId,
       email: email.toLowerCase().trim(),
       role,
-      schedulable: role === 'sales' ? false : schedulable,
       token,
       expires_at: expiresAt.toISOString(),
       created_by: user.id,
@@ -414,7 +408,7 @@ export async function getShopInvitations(): Promise<InvitationSummary[]> {
 
   const { data, error } = await supabase
     .from('invitations')
-    .select('id, email, role, schedulable, expires_at')
+    .select('id, email, role, expires_at')
     .eq('shop_id', shopId)
     .is('accepted_at', null)
     .gt('expires_at', new Date().toISOString())
