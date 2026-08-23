@@ -60,9 +60,9 @@ describe('MembersClient', () => {
     expect(screen.getByRole('button', {
       name: "Why can't this role be changed?",
     })).toBeVisible();
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      "This is the shop's only owner. Promote another member to owner before changing this role.",
-    );
+    expect(screen.getByRole('tooltip', {
+      name: "This is the shop's only owner. Promote another member to owner before changing this role.",
+    })).toBeVisible();
   });
 
   it('shows non-owners read-only roles with a permission note', () => {
@@ -116,6 +116,9 @@ describe('MembersClient', () => {
     );
 
     expect(screen.getByRole('columnheader', { name: 'Calendar' })).toBeVisible();
+    expect(screen.getByRole('tooltip', {
+      name: 'Controls whether this member appears on the calendar. Daily working status is managed from the calendar.',
+    })).toBeVisible();
     expect(
       screen.getByRole('combobox', { name: 'Pat calendar visibility' }),
     ).toHaveTextContent('Hidden');

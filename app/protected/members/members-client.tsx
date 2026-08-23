@@ -40,6 +40,7 @@ import {
   UserPlus,
   Clock,
   Lock,
+  Info,
 } from 'lucide-react';
 import type { MembershipRole, MemberRow } from '@/lib/types/membership';
 
@@ -325,7 +326,26 @@ export function MembersClient({
               <tr className="border-b text-xs text-gray-500 uppercase tracking-wider">
                 <th className="text-left font-medium px-4 py-3">Name</th>
                 <th className="text-left font-medium px-4 py-3 w-[150px]">Role</th>
-                <th className="text-left font-medium px-4 py-3 w-[110px]" title="Controls whether this member appears on the service schedule">Calendar</th>
+                <th aria-label="Calendar" className="text-left font-medium px-4 py-3 w-[110px]">
+                  <span className="flex items-center gap-1">
+                    Calendar
+                    <span className="group relative normal-case">
+                      <button
+                        type="button"
+                        aria-label="About calendar visibility"
+                        className="flex text-muted-foreground"
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs font-normal tracking-normal text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Controls whether this member appears on the calendar. Daily working status is managed from the calendar.
+                      </span>
+                    </span>
+                  </span>
+                </th>
                 <th className="text-left font-medium px-4 py-3 w-[100px]">Status</th>
                 <th className="text-left font-medium px-4 py-3 w-[130px]">Joined</th>
                 <th className="text-right font-medium px-4 py-3 w-[60px]"></th>

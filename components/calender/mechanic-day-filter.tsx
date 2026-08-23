@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Users, X } from "lucide-react";
+import { Info, Loader2, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -103,11 +103,10 @@ export function MechanicDayFilter({
       <Button
         variant="outline"
         onClick={openEditor}
-        title="Select which mechanics are working this day"
         className="bg-transparent"
       >
         <Users />
-        Mechanics · {workingIds.size} working
+        Working this day · {workingIds.size}
       </Button>
 
       {isOpen ? (
@@ -120,9 +119,26 @@ export function MechanicDayFilter({
           <div className="w-full max-w-md rounded-lg border bg-white shadow-xl">
             <div className="flex items-start justify-between border-b p-5">
               <div>
-                <h2 id="working-mechanics-title" className="text-lg font-semibold">
-                  Working mechanics
-                </h2>
+                <div className="flex items-center gap-1.5">
+                  <h2 id="working-mechanics-title" className="text-lg font-semibold">
+                    Working this day
+                  </h2>
+                  <span className="group relative">
+                    <button
+                      type="button"
+                      aria-label="About working this day"
+                      className="flex text-muted-foreground"
+                    >
+                      <Info className="h-4 w-4" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      Controls whether this member is working on the selected day. This does not change whether they appear on the calendar.
+                    </span>
+                  </span>
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {currentDate.toLocaleDateString("en-US", {
                     weekday: "long",
