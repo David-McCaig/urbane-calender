@@ -1,5 +1,4 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -14,7 +13,6 @@ vi.mock('@/lib/actions/membership', () => ({
 }));
 
 import { MembersClient } from '@/app/protected/members/members-client';
-import { setMemberSchedulable } from '@/lib/actions/membership';
 
 afterEach(cleanup);
 
@@ -95,7 +93,7 @@ describe('MembersClient', () => {
     expect(screen.queryByText('Invite Member')).not.toBeInTheDocument();
   });
 
-  it('lets an owner change whether an eligible member is schedulable', async () => {
+  it('shows an eligible member calendar state as a select', () => {
     render(
       <MembersClient
         currentRole="owner"
@@ -117,9 +115,10 @@ describe('MembersClient', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Pat schedulable' }));
-
-    expect(setMemberSchedulable).toHaveBeenCalledWith('member-1', true);
+    expect(screen.getByRole('columnheader', { name: 'Calendar' })).toBeVisible();
+    expect(
+      screen.getByRole('combobox', { name: 'Pat calendar visibility' }),
+    ).toHaveTextContent('Hidden');
   });
 
   it('marks sales members as ineligible for scheduling', () => {
@@ -145,6 +144,6 @@ describe('MembersClient', () => {
     );
 
     expect(screen.getByText('Not eligible')).toBeVisible();
-    expect(screen.queryByRole('checkbox', { name: 'Pat schedulable' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Pat calendar visibility' })).not.toBeInTheDocument();
   });
 });

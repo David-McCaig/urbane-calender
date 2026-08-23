@@ -15,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Card,
   CardContent,
@@ -326,7 +325,7 @@ export function MembersClient({
               <tr className="border-b text-xs text-gray-500 uppercase tracking-wider">
                 <th className="text-left font-medium px-4 py-3">Name</th>
                 <th className="text-left font-medium px-4 py-3 w-[150px]">Role</th>
-                <th className="text-left font-medium px-4 py-3 w-[110px]" title="Can have work assigned on the service schedule">Schedulable</th>
+                <th className="text-left font-medium px-4 py-3 w-[110px]" title="Controls whether this member appears on the service schedule">Calendar</th>
                 <th className="text-left font-medium px-4 py-3 w-[100px]">Status</th>
                 <th className="text-left font-medium px-4 py-3 w-[130px]">Joined</th>
                 <th className="text-right font-medium px-4 py-3 w-[60px]"></th>
@@ -426,24 +425,34 @@ export function MembersClient({
                         )}
                       </td>
 
-                      {/* Schedulable */}
+                      {/* Calendar visibility */}
                       <td className="px-4 py-3">
                         {row.status !== 'active' ? (
                           <span className="text-xs text-muted-foreground">Pending</span>
                         ) : row.role === 'sales' ? (
                           <span className="text-xs text-muted-foreground">Not eligible</span>
                         ) : isOwner ? (
-                          <Checkbox
-                            aria-label={`${row.name} schedulable`}
-                            checked={row.schedulable}
+                          <Select
+                            value={row.schedulable ? 'shown' : 'hidden'}
                             disabled={updatingScheduleUser === row.userId}
-                            onCheckedChange={(checked) =>
-                              handleSchedulableChange(row.userId!, checked === true)
+                            onValueChange={(value) =>
+                              handleSchedulableChange(row.userId!, value === 'shown')
                             }
-                          />
+                          >
+                            <SelectTrigger
+                              aria-label={`${row.name} calendar visibility`}
+                              className="h-7 w-[90px] text-xs"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="shown">Shown</SelectItem>
+                              <SelectItem value="hidden">Hidden</SelectItem>
+                            </SelectContent>
+                          </Select>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            {row.schedulable ? 'Yes' : 'No'}
+                            {row.schedulable ? 'Shown' : 'Hidden'}
                           </span>
                         )}
                       </td>
