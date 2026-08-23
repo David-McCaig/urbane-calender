@@ -101,7 +101,7 @@ export function IntegrationsClient({
             {connected ? (
               isOwner && <LightspeedLogoutButton />
             ) : isOwner ? (
-              <AuthButton />
+              <AuthButton returnTo="/protected/integrations" />
             ) : (
               <p className="text-sm text-gray-500">
                 Only a shop owner can connect Lightspeed.

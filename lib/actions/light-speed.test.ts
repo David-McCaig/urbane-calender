@@ -102,6 +102,16 @@ describe("initiateLightspeedAuth", () => {
     );
   });
 
+  it("stores the integrations return path", async () => {
+    await initiateLightspeedAuth("/protected/integrations");
+
+    expect(mocks.cookieSet).toHaveBeenCalledWith(
+      "lightspeed_oauth_return_to",
+      "/protected/integrations",
+      expect.objectContaining({ path: "/auth/callback" }),
+    );
+  });
+
   it("rejects non-owners before redirecting to Lightspeed", async () => {
     const maybeSingle = vi.fn().mockResolvedValue({ data: { role: "mechanic" } });
     const eqUser = vi.fn().mockReturnValue({ maybeSingle });

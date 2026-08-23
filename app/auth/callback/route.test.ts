@@ -120,10 +120,13 @@ describe("Lightspeed OAuth callback", () => {
         ),
     );
 
-    const response = await GET(callbackRequest("&realm_id=altered-account"));
+    const response = await GET(callbackRequest(
+      "&realm_id=altered-account",
+      "/protected/integrations",
+    ));
 
     expect(response.headers.get("location")).toBe(
-      "https://urbane.example/onboarding/mechanics?lightspeed=connected",
+      "https://urbane.example/protected/integrations",
     );
     expect(rpc).toHaveBeenCalledWith(
       "upsert_lightspeed_integration",
@@ -159,13 +162,13 @@ describe("Lightspeed OAuth callback", () => {
   });
 });
 
-function callbackRequest(query = "") {
+function callbackRequest(query = "", returnTo = "/onboarding/mechanics") {
   return new NextRequest(
     `https://urbane.example/auth/callback?code=code-1&state=state-1${query}`,
     {
       headers: {
         cookie:
-          "lightspeed_oauth_state=state-1; lightspeed_oauth_shop_id=shop-1; lightspeed_oauth_code_verifier=verifier-1; lightspeed_oauth_return_to=/onboarding/mechanics",
+          `lightspeed_oauth_state=state-1; lightspeed_oauth_shop_id=shop-1; lightspeed_oauth_code_verifier=verifier-1; lightspeed_oauth_return_to=${returnTo}`,
       },
     },
   );

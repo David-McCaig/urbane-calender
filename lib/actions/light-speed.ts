@@ -278,7 +278,8 @@ export async function initiateLightspeedAuth(returnTo = "/protected") {
     throw new Error("Only shop owners can connect Lightspeed");
   }
 
-  const safeReturnTo = returnTo === "/onboarding/mechanics"
+  const safeReturnTo = returnTo === "/onboarding/mechanics" ||
+    returnTo === "/protected/integrations"
     ? returnTo
     : "/protected";
 

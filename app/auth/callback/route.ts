@@ -169,10 +169,12 @@ export async function GET(request: NextRequest) {
   }
 
   // 7. Return to the flow that initiated OAuth, clear transient cookies
-  const returnTo = request.cookies.get("lightspeed_oauth_return_to")?.value ===
-    "/onboarding/mechanics"
+  const oauthReturnTo = request.cookies.get("lightspeed_oauth_return_to")?.value;
+  const returnTo = oauthReturnTo === "/onboarding/mechanics"
     ? "/onboarding/mechanics?lightspeed=connected"
-    : "/protected";
+    : oauthReturnTo === "/protected/integrations"
+      ? "/protected/integrations"
+      : "/protected";
   const response = NextResponse.redirect(
     new URL(returnTo, baseUrl),
   );
