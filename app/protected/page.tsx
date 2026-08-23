@@ -1,9 +1,16 @@
 import { redirect } from "next/navigation";
+import { CircleAlert } from "lucide-react";
 
 import { resolveActiveShop } from "@/lib/actions/membership";
 import Calendar from "@/components/calender/Calendar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-export default async function ProtectedPage() {
+export default async function ProtectedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   let shopId: string | null;
   try {
     shopId = await resolveActiveShop();
@@ -19,7 +26,16 @@ export default async function ProtectedPage() {
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full space-y-4">
+      {error && (
+        <Alert variant="destructive" className="mx-auto mt-4 max-w-4xl">
+          <CircleAlert />
+          <AlertTitle>Lightspeed didn&apos;t connect</AlertTitle>
+          <AlertDescription>
+            Please try again. If the problem continues, contact support.
+          </AlertDescription>
+        </Alert>
+      )}
       <Calendar />
     </div>
   );
