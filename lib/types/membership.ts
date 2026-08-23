@@ -47,6 +47,7 @@ export interface MemberRow {
   joinedAt: string | null;
   expiresAt: string | null;
   isCurrentUser: boolean;
+  schedulable: boolean;
   userId: string | null;
   invitationId: string | null;
 }

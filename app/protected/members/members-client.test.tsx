@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -9,9 +10,11 @@ vi.mock('@/lib/actions/membership', () => ({
   deleteInvitation: vi.fn(),
   removeMember: vi.fn(),
   updateMemberRole: vi.fn(),
+  setMemberSchedulable: vi.fn(),
 }));
 
 import { MembersClient } from '@/app/protected/members/members-client';
+import { setMemberSchedulable } from '@/lib/actions/membership';
 
 afterEach(cleanup);
 
@@ -46,6 +49,7 @@ describe('MembersClient', () => {
           joinedAt: '2026-08-01T00:00:00.000Z',
           expiresAt: null,
           isCurrentUser: true,
+          schedulable: true,
           userId: 'owner-1',
           invitationId: null,
         }]}
@@ -78,6 +82,7 @@ describe('MembersClient', () => {
           joinedAt: '2026-08-01T00:00:00.000Z',
           expiresAt: null,
           isCurrentUser: true,
+          schedulable: false,
           userId: 'member-1',
           invitationId: null,
         }]}
@@ -88,5 +93,58 @@ describe('MembersClient', () => {
     expect(screen.getByText('Manager')).toBeVisible();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByText('Invite Member')).not.toBeInTheDocument();
+  });
+
+  it('lets an owner change whether an eligible member is schedulable', async () => {
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: null,
+          role: 'manager',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: false,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Pat schedulable' }));
+
+    expect(setMemberSchedulable).toHaveBeenCalledWith('member-1', true);
+  });
+
+  it('marks sales members as ineligible for scheduling', () => {
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: null,
+          role: 'sales',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: false,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    expect(screen.getByText('Not eligible')).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: 'Pat schedulable' })).not.toBeInTheDocument();
   });
 });

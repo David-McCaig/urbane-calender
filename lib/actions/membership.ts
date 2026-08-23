@@ -257,6 +257,32 @@ export async function updateMemberRole(
   revalidatePath('/protected/members');
 }
 
+/** Show or hide a non-sales member on the service schedule. */
+export async function setMemberSchedulable(
+  userId: string,
+  schedulable: boolean,
+): Promise<void> {
+  if (!userId || typeof schedulable !== 'boolean') {
+    throw new Error('Invalid schedulable member update');
+  }
+
+  const { supabase, user } = await getCurrentUser();
+  const shopId = user.user_metadata?.active_shop_id;
+  if (!shopId) throw new Error('No active shop');
+
+  const { error } = await supabase.rpc('set_member_schedulable', {
+    p_shop_id: shopId,
+    p_user_id: userId,
+    p_schedulable: schedulable,
+  });
+
+  if (error) {
+    throw new Error(`Failed to update schedulable member: ${error.message}`);
+  }
+
+  revalidatePath('/protected/members');
+}
+
 /**
  * Remove a member from the shop (owner only). Cannot remove yourself.
  */

@@ -9,11 +9,13 @@ import {
   removeMember,
   createInvitation,
   deleteInvitation,
+  setMemberSchedulable,
 } from '@/lib/actions/membership';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Card,
   CardContent,
@@ -93,6 +95,7 @@ export function MembersClient({
   // Role update state
   const [updatingUser, setUpdatingUser] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [updatingScheduleUser, setUpdatingScheduleUser] = useState<string | null>(null);
 
   const activeCount = rows.filter((r) => r.status === 'active').length;
   const pendingCount = rows.filter((r) => r.status === 'pending').length;
@@ -137,6 +140,20 @@ export function MembersClient({
       );
     } finally {
       setUpdatingUser(null);
+    }
+  };
+
+  const handleSchedulableChange = async (userId: string, schedulable: boolean) => {
+    setRoleError(null);
+    setUpdatingScheduleUser(userId);
+
+    try {
+      await setMemberSchedulable(userId, schedulable);
+      router.refresh();
+    } catch (err: unknown) {
+      setRoleError(getErrorMessage(err, 'Failed to update schedulable member'));
+    } finally {
+      setUpdatingScheduleUser(null);
     }
   };
 
@@ -303,12 +320,13 @@ export function MembersClient({
 
       {/* Members Table */}
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="overflow-x-auto p-0">
           <table className="w-full">
             <thead>
               <tr className="border-b text-xs text-gray-500 uppercase tracking-wider">
                 <th className="text-left font-medium px-4 py-3">Name</th>
                 <th className="text-left font-medium px-4 py-3 w-[150px]">Role</th>
+                <th className="text-left font-medium px-4 py-3 w-[110px]" title="Can have work assigned on the service schedule">Schedulable</th>
                 <th className="text-left font-medium px-4 py-3 w-[100px]">Status</th>
                 <th className="text-left font-medium px-4 py-3 w-[130px]">Joined</th>
                 <th className="text-right font-medium px-4 py-3 w-[60px]"></th>
@@ -317,7 +335,7 @@ export function MembersClient({
             <tbody className="divide-y">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-center text-gray-400 py-12">
+                  <td colSpan={6} className="text-center text-gray-400 py-12">
                     No members yet. Invite someone to get started.
                   </td>
                 </tr>
@@ -405,6 +423,28 @@ export function MembersClient({
                             <Shield className="h-3 w-3 mr-1" />
                             {ROLE_LABELS[row.role]}
                           </Badge>
+                        )}
+                      </td>
+
+                      {/* Schedulable */}
+                      <td className="px-4 py-3">
+                        {row.status !== 'active' ? (
+                          <span className="text-xs text-muted-foreground">Pending</span>
+                        ) : row.role === 'sales' ? (
+                          <span className="text-xs text-muted-foreground">Not eligible</span>
+                        ) : isOwner ? (
+                          <Checkbox
+                            aria-label={`${row.name} schedulable`}
+                            checked={row.schedulable}
+                            disabled={updatingScheduleUser === row.userId}
+                            onCheckedChange={(checked) =>
+                              handleSchedulableChange(row.userId!, checked === true)
+                            }
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {row.schedulable ? 'Yes' : 'No'}
+                          </span>
                         )}
                       </td>
 
