@@ -1,3 +1,6 @@
+CREATE UNIQUE INDEX IF NOT EXISTS mechanics_shop_profile_key
+  ON public.mechanics (shop_id, profile_id);
+
 CREATE OR REPLACE FUNCTION public.update_member_role(
   p_shop_id UUID,
   p_user_id UUID,
@@ -157,6 +160,14 @@ GRANT EXECUTE ON FUNCTION public.set_member_schedulable(
   UUID, UUID, BOOLEAN
 ) TO authenticated;
 
+DROP POLICY IF EXISTS "Users can insert mechanics for their shop"
+  ON public.mechanics;
+DROP POLICY IF EXISTS "Users can update mechanics from their shop"
+  ON public.mechanics;
+DROP POLICY IF EXISTS "Users can delete mechanics from their shop"
+  ON public.mechanics;
+REVOKE INSERT, UPDATE, DELETE ON public.mechanics FROM authenticated;
+
 DO $$
 BEGIN
   IF has_function_privilege(
@@ -167,6 +178,18 @@ BEGIN
     'authenticated',
     'public.set_member_schedulable(uuid,uuid,boolean)',
     'EXECUTE'
+  ) OR has_table_privilege(
+    'authenticated',
+    'public.mechanics',
+    'INSERT'
+  ) OR has_table_privilege(
+    'authenticated',
+    'public.mechanics',
+    'UPDATE'
+  ) OR has_table_privilege(
+    'authenticated',
+    'public.mechanics',
+    'DELETE'
   ) THEN
     RAISE EXCEPTION 'Unexpected schedulable mutation privileges';
   END IF;
