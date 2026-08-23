@@ -101,9 +101,8 @@ export function MechanicDayFilter({
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         onClick={openEditor}
-        className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
       >
         <Users />
         Mechanics working this day · {workingIds.size}
