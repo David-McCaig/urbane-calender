@@ -1,14 +1,15 @@
-import { Suspense } from "react";
-import { SignUpForm } from "@/components/sign-up-form";
-import { Skeleton } from "@/components/ui/skeleton";
-import { getPendingInvitation } from "@/lib/data/invitations";
+import { Suspense } from 'react';
+import { SignUpForm } from '@/components/sign-up-form';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getPendingInvitation } from '@/lib/data/invitations';
+import { OnboardingStepContent } from '@/components/onboarding/onboarding-stepper';
 
 function SignUpFormSkeleton() {
   return (
     <div className="w-full max-w-sm space-y-6">
       <div className="space-y-2 text-center">
-        <Skeleton className="h-8 w-40 mx-auto" />
-        <Skeleton className="h-4 w-60 mx-auto" />
+        <Skeleton className="mx-auto h-8 w-40" />
+        <Skeleton className="mx-auto h-4 w-60" />
       </div>
       <div className="space-y-4">
         <div className="space-y-2">
@@ -24,13 +25,13 @@ function SignUpFormSkeleton() {
           <Skeleton className="h-10 w-full" />
         </div>
         <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-4 w-44 mx-auto" />
+        <Skeleton className="mx-auto h-4 w-44" />
       </div>
     </div>
   );
 }
 
-export default async function Page({
+async function SignUpContent({
   searchParams,
 }: {
   searchParams: Promise<{ inviteToken?: string }>;
@@ -40,13 +41,21 @@ export default async function Page({
     ? await getPendingInvitation(inviteToken)
     : null;
 
+  return <SignUpForm initialEmail={invitation?.email} />;
+}
+
+export default function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ inviteToken?: string }>;
+}) {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+    <OnboardingStepContent step="account">
       <div className="w-full max-w-sm">
         <Suspense fallback={<SignUpFormSkeleton />}>
-          <SignUpForm initialEmail={invitation?.email} />
+          <SignUpContent searchParams={searchParams} />
         </Suspense>
       </div>
-    </div>
+    </OnboardingStepContent>
   );
 }

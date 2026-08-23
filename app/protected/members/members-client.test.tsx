@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 vi.mock('@/lib/actions/membership', () => ({
   createInvitation: vi.fn(),
@@ -16,6 +16,53 @@ import { MembersClient } from '@/app/protected/members/members-client';
 afterEach(cleanup);
 
 describe('MembersClient', () => {
+  it('reuses the invitation UI as the mechanics onboarding step', () => {
+    render(
+      <MembersClient
+        onboarding
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[]}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Add mechanics' })).toBeVisible();
+    expect(screen.getByText('Invite a mechanic')).toBeVisible();
+    expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
+  });
+
+  it('explains why the only owner cannot change roles', () => {
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'owner-1',
+          name: 'Sam',
+          email: 'sam@example.com',
+          role: 'owner',
+          status: 'active',
+          avatar: 'S',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: true,
+          userId: 'owner-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole('combobox').find((select) => select.textContent === 'Owner'),
+    ).toBeVisible();
+    expect(screen.getByRole('button', {
+      name: "Why can't this role be changed?",
+    })).toBeVisible();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      "This is the shop's only owner. Promote another member to owner before changing this role.",
+    );
+  });
+
   it('shows non-owners read-only roles with a permission note', () => {
     render(
       <MembersClient

@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { revalidatePath } from 'next/cache';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { getSiteUrl } from '@/lib/site-url';
@@ -146,16 +146,6 @@ export async function createShopAndMembership(shopName: string): Promise<Shop> {
   if (updateError) {
     throw new Error(`Failed to set active shop: ${updateError.message}`);
   }
-
-  // Signal to the onboarding page that we're mid-flow — don't redirect
-  const cookieStore = await cookies();
-  cookieStore.set('onboarding_lightspeed_pending', shop.id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 30,
-  });
 
   return shop;
 }
@@ -378,16 +368,6 @@ export async function acceptInvitation(token: string): Promise<string> {
   if (updateError) {
     throw new Error(`Failed to set active shop: ${updateError.message}`);
   }
-
-  // Signal to the onboarding page that we're mid-flow — don't redirect
-  const cookieStore = await cookies();
-  cookieStore.set('onboarding_lightspeed_pending', shopId, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 30,
-  });
 
   return shopId;
 }

@@ -38,6 +38,7 @@ import {
   Users,
   UserPlus,
   Clock,
+  Lock,
 } from 'lucide-react';
 import type { MembershipRole, MemberRow } from '@/lib/types/membership';
 
@@ -45,6 +46,7 @@ interface MembersClientProps {
   rows: MemberRow[];
   currentRole: MembershipRole | null;
   shopId: string;
+  onboarding?: boolean;
 }
 
 const ROLE_LABELS: Record<MembershipRole, string> = {
@@ -75,6 +77,7 @@ const STATUS_STYLES: Record<MemberRow['status'], { label: string; className: str
 export function MembersClient({
   rows,
   currentRole,
+  onboarding = false,
 }: MembersClientProps) {
   const router = useRouter();
   const isOwner = currentRole === 'owner';
@@ -171,17 +174,18 @@ export function MembersClient({
     rows.filter((r) => r.role === 'owner' && r.status === 'active').length === 1;
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-6">
+    <div className={onboarding ? 'w-full space-y-6' : 'max-w-4xl mx-auto p-4 md:p-6 space-y-6'}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Users className="h-6 w-6" />
-            Members
+            {onboarding ? 'Add mechanics' : 'Members'}
           </h1>
           <p className="text-gray-500 mt-1">
-            {activeCount} active member{activeCount !== 1 ? 's' : ''}
-            {pendingCount > 0 && ` · ${pendingCount} pending`}
+            {onboarding
+              ? 'Invite the people who work on repairs. You can skip this and add them later.'
+              : `${activeCount} active member${activeCount !== 1 ? 's' : ''}${pendingCount > 0 ? ` · ${pendingCount} pending` : ''}`}
           </p>
           {!isOwner && (
             <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -204,10 +208,12 @@ export function MembersClient({
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
               <UserPlus className="h-5 w-5" />
-              Invite Member
+              {onboarding ? 'Invite a mechanic' : 'Invite Member'}
             </CardTitle>
             <CardDescription>
-              Send an invitation email to add someone to your shop
+              {onboarding
+                ? 'Send an invitation email to add a mechanic to your shop'
+                : 'Send an invitation email to add someone to your shop'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -224,7 +230,7 @@ export function MembersClient({
                     onChange={(e) => setInviteEmail(e.target.value)}
                   />
                 </div>
-                <div className="grid gap-2">
+                {!onboarding && <div className="grid gap-2">
                   <Label htmlFor="invite-role">Role</Label>
                   <Select
                     value={inviteRole}
@@ -242,7 +248,7 @@ export function MembersClient({
                       <SelectItem value="owner">Owner</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </div>}
                 <Button type="submit" disabled={inviteLoading}>
                   <Mail className="h-4 w-4 mr-2" />
                   {inviteLoading ? 'Sending...' : 'Send Invitation'}
@@ -302,7 +308,7 @@ export function MembersClient({
             <thead>
               <tr className="border-b text-xs text-gray-500 uppercase tracking-wider">
                 <th className="text-left font-medium px-4 py-3">Name</th>
-                <th className="text-left font-medium px-4 py-3 w-[120px]">Role</th>
+                <th className="text-left font-medium px-4 py-3 w-[150px]">Role</th>
                 <th className="text-left font-medium px-4 py-3 w-[100px]">Status</th>
                 <th className="text-left font-medium px-4 py-3 w-[130px]">Joined</th>
                 <th className="text-right font-medium px-4 py-3 w-[60px]"></th>
@@ -349,25 +355,48 @@ export function MembersClient({
 
                       {/* Role */}
                       <td className="px-4 py-3">
-                        {row.status === 'active' && isOwner && !isLastOwnerRow ? (
-                          <Select
-                            value={row.role}
-                            onValueChange={(value: MembershipRole) =>
-                              handleRoleChange(row.userId!, value)
-                            }
-                            disabled={updatingUser === row.userId}
-                          >
-                            <SelectTrigger className="h-7 w-[110px] text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {ROLE_OPTIONS.map((role) => (
-                                <SelectItem key={role} value={role}>
-                                  {ROLE_LABELS[role]}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                        {row.status === 'active' && isOwner ? (
+                          <div className="flex items-center gap-1">
+                            <Select
+                              value={row.role}
+                              onValueChange={(value: MembershipRole) =>
+                                handleRoleChange(row.userId!, value)
+                              }
+                              disabled={updatingUser === row.userId}
+                            >
+                              <SelectTrigger className="h-7 w-[110px] text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {ROLE_OPTIONS.map((role) => (
+                                  <SelectItem
+                                    key={role}
+                                    value={role}
+                                    disabled={isLastOwnerRow && role !== 'owner'}
+                                  >
+                                    {ROLE_LABELS[role]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {isLastOwnerRow && (
+                              <span className="group relative">
+                                <button
+                                  type="button"
+                                  aria-label="Why can't this role be changed?"
+                                  className="flex text-muted-foreground"
+                                >
+                                  <Lock className="h-3.5 w-3.5" />
+                                </button>
+                                <span
+                                  role="tooltip"
+                                  className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                                >
+                                  This is the shop&apos;s only owner. Promote another member to owner before changing this role.
+                                </span>
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <Badge
                             variant={ROLE_BADGE_VARIANT[row.role] || 'outline'}
