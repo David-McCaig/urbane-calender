@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -12,9 +13,14 @@ vi.mock('@/lib/actions/membership', () => ({
   setMemberSchedulable: vi.fn(),
 }));
 
+import { removeMember } from '@/lib/actions/membership';
+import { toast } from '@/components/ui/toast';
 import { MembersClient } from '@/app/protected/members/members-client';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('MembersClient', () => {
   it('reuses the invitation UI as the mechanics onboarding step', () => {
@@ -148,5 +154,68 @@ describe('MembersClient', () => {
 
     expect(screen.getByText('Not eligible')).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Pat calendar visibility' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the remove dialog open and shows an alert when removal fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(removeMember).mockRejectedValueOnce(new Error('Member is assigned to an open job'));
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: 'pat@example.com',
+          role: 'mechanic',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: true,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    await user.click(screen.getByTitle('Remove member'));
+    await user.click(screen.getByRole('button', { name: 'Remove member' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Member is assigned to an open job');
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+  });
+
+  it('closes the remove dialog and toasts when removal succeeds', async () => {
+    const user = userEvent.setup();
+    const toastSpy = vi.spyOn(toast, 'add');
+    vi.mocked(removeMember).mockResolvedValueOnce(undefined);
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: null,
+          role: 'mechanic',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: true,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    await user.click(screen.getByTitle('Remove member'));
+    await user.click(screen.getByRole('button', { name: 'Remove member' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(toastSpy).toHaveBeenCalledWith({ type: 'success', description: 'Pat was removed.' });
   });
 });
