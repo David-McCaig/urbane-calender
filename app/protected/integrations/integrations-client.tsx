@@ -9,12 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Plug,
   CheckCircle2,
   AlertTriangle,
   Building2,
+  CircleAlert,
 } from "lucide-react";
 import type { MembershipRole } from "@/lib/types/membership";
 
@@ -23,6 +24,7 @@ interface IntegrationsClientProps {
   accountName: string | null;
   accountError: boolean;
   currentRole: MembershipRole | null;
+  oauthError: boolean;
 }
 
 export function IntegrationsClient({
@@ -30,6 +32,7 @@ export function IntegrationsClient({
   accountName,
   accountError,
   currentRole,
+  oauthError,
 }: IntegrationsClientProps) {
   const isOwner = currentRole === "owner";
 
@@ -44,6 +47,16 @@ export function IntegrationsClient({
           Connect third-party services to your shop
         </p>
       </div>
+
+      {oauthError && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>Lightspeed didn&apos;t connect</AlertTitle>
+          <AlertDescription>
+            Please try again. If the problem continues, contact support.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Lightspeed Card */}
       <Card>

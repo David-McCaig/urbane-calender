@@ -187,9 +187,13 @@ export async function GET(request: NextRequest) {
 }
 
 function getErrorPath(request: NextRequest, error: string) {
-  const onboarding = request.cookies.get("lightspeed_oauth_return_to")?.value ===
-    "/onboarding/mechanics";
-  return `${onboarding ? "/onboarding/lightspeed" : "/protected"}?error=${error}`;
+  const returnTo = request.cookies.get("lightspeed_oauth_return_to")?.value;
+  const errorPath = returnTo === "/onboarding/mechanics"
+    ? "/onboarding/lightspeed"
+    : returnTo === "/protected/integrations"
+      ? "/protected/integrations"
+      : "/protected";
+  return `${errorPath}?error=${error}`;
 }
 
 /** Clear transient OAuth cookies. */
