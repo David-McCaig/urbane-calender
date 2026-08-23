@@ -15,6 +15,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Card,
   CardContent,
@@ -41,6 +52,7 @@ import {
   Clock,
   Lock,
   Info,
+  Loader2,
 } from 'lucide-react';
 import type { MembershipRole, MemberRow } from '@/lib/types/membership';
 
@@ -96,6 +108,9 @@ export function MembersClient({
   const [updatingUser, setUpdatingUser] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [updatingScheduleUser, setUpdatingScheduleUser] = useState<string | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<MemberRow | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removeLoading, setRemoveLoading] = useState(false);
 
   const activeCount = rows.filter((r) => r.status === 'active').length;
   const pendingCount = rows.filter((r) => r.status === 'pending').length;
@@ -133,6 +148,7 @@ export function MembersClient({
 
     try {
       await updateMemberRole(userId, role);
+      toast.add({ type: 'success', description: 'Member role updated.' });
       router.refresh();
     } catch (err: unknown) {
       setRoleError(
@@ -149,6 +165,7 @@ export function MembersClient({
 
     try {
       await setMemberSchedulable(userId, schedulable);
+      toast.add({ type: 'success', description: 'Calendar visibility updated.' });
       router.refresh();
     } catch (err: unknown) {
       setRoleError(getErrorMessage(err, 'Failed to update schedulable member'));
@@ -157,18 +174,19 @@ export function MembersClient({
     }
   };
 
-  const handleRemove = async (userId: string) => {
-    if (!confirm('Are you sure you want to remove this member?')) return;
-
+  const handleRemove = async () => {
+    if (!memberToRemove?.userId) return;
+    setRemoveError(null);
+    setRemoveLoading(true);
     try {
-      await removeMember(userId);
+      await removeMember(memberToRemove.userId);
+      setMemberToRemove(null);
+      toast.add({ type: 'success', description: `${memberToRemove.name} was removed.` });
       router.refresh();
     } catch (err: unknown) {
-      toast.add({
-        type: 'error',
-        description: getErrorMessage(err, 'Failed to remove member'),
-        priority: 'high',
-      });
+      setRemoveError(getErrorMessage(err, 'Failed to remove member'));
+    } finally {
+      setRemoveLoading(false);
     }
   };
 
@@ -214,9 +232,9 @@ export function MembersClient({
       </div>
 
       {roleError && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
-          {roleError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{roleError}</AlertDescription>
+        </Alert>
       )}
 
       {/* Invite Form */}
@@ -265,7 +283,11 @@ export function MembersClient({
                     </SelectContent>
                   </Select>
                 </div>}
-                <Button type="submit" disabled={inviteLoading}>
+                <Button
+                  type="submit"
+                  disabled={inviteLoading}
+                  className="bg-[#ebe7f2] text-[#1b214f] hover:bg-[#ddd6e8] dark:bg-[#ebe7f2]/15 dark:text-[#ebe7f2] dark:hover:bg-[#ebe7f2]/25"
+                >
                   <Mail className="h-4 w-4 mr-2" />
                   {inviteLoading ? 'Sending...' : 'Send Invitation'}
                 </Button>
@@ -506,7 +528,10 @@ export function MembersClient({
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 text-gray-400 hover:text-red-500"
-                            onClick={() => handleRemove(row.userId!)}
+                            onClick={() => {
+                              setRemoveError(null);
+                              setMemberToRemove(row);
+                            }}
                             title="Remove member"
                           >
                             <UserMinus className="h-4 w-4" />
@@ -533,6 +558,39 @@ export function MembersClient({
           </table>
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={memberToRemove !== null}
+        onOpenChange={(open) => !open && !removeLoading && setMemberToRemove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {memberToRemove?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This member will lose access to the shop and its calendar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {removeError && (
+            <Alert variant="destructive">
+              <AlertDescription>{removeError}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removeLoading}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleRemove();
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {removeLoading && <Loader2 className="animate-spin" />}
+              {removeLoading ? 'Removing...' : 'Remove member'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
