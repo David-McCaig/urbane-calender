@@ -76,3 +76,13 @@ export function formatSlotLabel(slot: number): string {
 export function durationHoursToSlots(duration: number): number {
   return Math.round(duration * SLOTS_PER_HOUR);
 }
+
+export function formatDurationHours(duration: number): string {
+  const totalMinutes = Math.round(duration * 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return [hours && `${hours}h`, minutes && `${minutes}m`]
+    .filter(Boolean)
+    .join(" ") || "0m";
+}

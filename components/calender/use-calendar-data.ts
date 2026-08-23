@@ -42,6 +42,7 @@ import { labourDollarsToDurationHours } from "@/lib/lightspeed/work-order-pricin
 import type { LightspeedWorkOrder, WorkOrderStatusMap } from "@/lib/lightspeed/types";
 import {
   DEFAULT_CALENDAR_HOURS,
+  formatDurationHours,
   type CalendarHours,
 } from "@/lib/calendar/slots";
 import {
@@ -463,7 +464,7 @@ export function useCalendarData(
       setIsDraggingScheduledJob(true);
       setActiveDragOverlay({
         title: workOrder?.hookIn || scheduledJob.job.hook_in,
-        subtitle: `${customerName} • ${customerItem} • ${scheduledJob.job.duration}h`,
+        subtitle: `${customerName} • ${customerItem} • ${formatDurationHours(scheduledJob.job.duration)}`,
       });
     }
   };

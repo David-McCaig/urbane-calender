@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CALENDAR_HOURS,
+  formatDurationHours,
   formatSlotLabel,
   getVisibleSlots,
   slotToTime,
@@ -40,5 +41,12 @@ describe("calendar slots", () => {
     expect(formatSlotLabel(40)).toBe("10 AM");
     expect(formatSlotLabel(42)).toBe("10:30 AM");
     expect(formatSlotLabel(76)).toBe("7 PM");
+  });
+
+  it("formats decimal hours as readable hours and minutes", () => {
+    expect(formatDurationHours(1.25)).toBe("1h 15m");
+    expect(formatDurationHours(1.5)).toBe("1h 30m");
+    expect(formatDurationHours(0.75)).toBe("45m");
+    expect(formatDurationHours(2)).toBe("2h");
   });
 });
