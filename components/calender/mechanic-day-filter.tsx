@@ -135,7 +135,7 @@ export function MechanicDayFilter({
                       role="tooltip"
                       className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     >
-                      Controls whether this member is working on the selected day. This does not change whether they appear on the calendar.
+                      Controls who is working on the selected day. Mechanics marked off are hidden unless they already have scheduled jobs.
                     </span>
                   </span>
                 </div>

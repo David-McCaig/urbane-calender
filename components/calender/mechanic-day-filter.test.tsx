@@ -61,7 +61,7 @@ describe("MechanicDayFilter", () => {
 
     expect(screen.getByRole("heading", { name: "Mechanics working this day" })).toBeVisible();
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "Controls whether this member is working on the selected day. This does not change whether they appear on the calendar.",
+      "Controls who is working on the selected day. Mechanics marked off are hidden unless they already have scheduled jobs.",
     );
   });
 
