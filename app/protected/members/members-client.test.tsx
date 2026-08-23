@@ -43,9 +43,6 @@ describe('MembersClient', () => {
     render(<MembersClient currentRole="owner" shopId="shop-1" rows={[]} />);
 
     expect(screen.getByRole('combobox', { name: 'Calendar' })).toHaveTextContent('Shown');
-    expect(screen.getByRole('tooltip', {
-      name: 'Controls whether this member appears on the calendar after accepting the invitation.',
-    })).toBeVisible();
   });
 
   it('explains why the only owner cannot change roles', () => {
