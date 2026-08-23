@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function JobsSidebarSkeleton() {
   return (
-    <div className="w-[30%] flex-shrink-0 bg-white border-l shadow-lg flex flex-col">
+    <div className="w-[25%] flex-shrink-0 bg-white border-l shadow-lg flex flex-col">
       <div className="p-4 border-b">
         <Skeleton className="h-5 w-28" />
         <div className="flex items-center space-x-1 mt-3">

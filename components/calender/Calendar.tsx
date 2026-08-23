@@ -17,6 +17,7 @@ import { DEFAULT_CALENDAR_HOURS } from "@/lib/calendar/slots";
 import { useCalendarData } from "./use-calendar-data";
 import { CalendarGrid } from "./calendar-grid";
 import { CalendarGridSkeleton } from "./calendar-grid-skeleton";
+import { JobsSidebarSkeleton } from "./jobs-sidebar-skeleton";
 import { JobsPanel } from "./JobsPanel";
 import { MechanicDayFilter } from "./mechanic-day-filter";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ export default function Calendar() {
             <CalendarGridSkeleton calendarHours={DEFAULT_CALENDAR_HOURS} />
           </main>
         </div>
+        <JobsSidebarSkeleton />
       </div>
     );
   }
