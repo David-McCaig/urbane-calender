@@ -290,7 +290,24 @@ export function MembersClient({
                   </Select>
                 </div>}
                 {!onboarding && <div className="grid gap-2">
-                  <Label htmlFor="invite-calendar">Calendar</Label>
+                  <div className="flex items-center gap-1">
+                    <Label htmlFor="invite-calendar">Calendar</Label>
+                    <span className="group relative">
+                      <button
+                        type="button"
+                        aria-label="About invited member calendar visibility"
+                        className="flex text-muted-foreground"
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Controls whether this member appears on the calendar after accepting the invitation.
+                      </span>
+                    </span>
+                  </div>
                   <Select
                     value={inviteSchedulable ? 'shown' : 'hidden'}
                     disabled={inviteRole === 'sales'}
