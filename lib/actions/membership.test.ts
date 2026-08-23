@@ -26,6 +26,7 @@ describe('getShopInvitations', () => {
       id: 'invitation-1',
       email: 'new@example.com',
       role: 'mechanic',
+      schedulable: true,
       expires_at: '2026-08-21T00:00:00.000Z',
     }];
     const order = vi.fn().mockResolvedValue({ data: invitations, error: null });
@@ -50,7 +51,7 @@ describe('getShopInvitations', () => {
     });
 
     await expect(getShopInvitations()).resolves.toEqual(invitations);
-    expect(select).toHaveBeenCalledWith('id, email, role, expires_at');
+    expect(select).toHaveBeenCalledWith('id, email, role, schedulable, expires_at');
   });
 });
 

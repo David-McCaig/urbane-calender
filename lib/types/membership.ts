@@ -23,6 +23,7 @@ export interface InvitationSummary {
   id: string;
   email: string;
   role: MembershipRole;
+  schedulable: boolean;
   expires_at: string;
 }
 
