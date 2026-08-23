@@ -1,6 +1,7 @@
 import { Bike, Clock3, Eye, Link2, UserRound, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatDurationHours } from "@/lib/calendar/slots";
 import { cn } from "@/lib/utils";
 
 export interface JobCardData {
@@ -109,7 +110,7 @@ export function JobCardContent({
           {job.duration !== undefined && (
             <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-700">
               <Clock3 className="h-3 w-3" aria-hidden="true" />
-              {job.duration}h
+              {formatDurationHours(job.duration)}
             </span>
           )}
         </div>

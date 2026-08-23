@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Badge } from "@/components/ui/badge";
+import { formatDurationHours } from "@/lib/calendar/slots";
 import type { Job } from "@/lib/database/calendar";
 
 export function DraggableJob({ job }: { job: Job }) {
@@ -26,7 +27,7 @@ export function DraggableJob({ job }: { job: Job }) {
         <div className="flex-1">
           <div className="font-medium text-sm text-gray-900">{job.hook_in}</div>
           <div className="text-xs text-gray-500">
-            Customer {job.customer_id} • {job.duration}h
+            Customer {job.customer_id} • {formatDurationHours(job.duration)}
           </div>
         </div>
         <Badge variant="secondary" className="text-xs">
