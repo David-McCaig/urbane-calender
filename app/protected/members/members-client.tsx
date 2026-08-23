@@ -322,7 +322,11 @@ export function MembersClient({
                     </SelectContent>
                   </Select>
                 </div>}
-                <Button type="submit" disabled={inviteLoading}>
+                <Button
+                  type="submit"
+                  disabled={inviteLoading}
+                  className="bg-[#ebe7f2] text-[#1b214f] hover:bg-[#ddd6e8] dark:bg-[#ebe7f2]/15 dark:text-[#ebe7f2] dark:hover:bg-[#ebe7f2]/25"
+                >
                   <Mail className="h-4 w-4 mr-2" />
                   {inviteLoading ? 'Sending...' : 'Send Invitation'}
                 </Button>
