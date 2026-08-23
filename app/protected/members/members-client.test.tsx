@@ -9,6 +9,7 @@ vi.mock('@/lib/actions/membership', () => ({
   deleteInvitation: vi.fn(),
   removeMember: vi.fn(),
   updateMemberRole: vi.fn(),
+  setMemberSchedulable: vi.fn(),
 }));
 
 import { MembersClient } from '@/app/protected/members/members-client';
@@ -46,6 +47,7 @@ describe('MembersClient', () => {
           joinedAt: '2026-08-01T00:00:00.000Z',
           expiresAt: null,
           isCurrentUser: true,
+          schedulable: true,
           userId: 'owner-1',
           invitationId: null,
         }]}
@@ -58,9 +60,9 @@ describe('MembersClient', () => {
     expect(screen.getByRole('button', {
       name: "Why can't this role be changed?",
     })).toBeVisible();
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      "This is the shop's only owner. Promote another member to owner before changing this role.",
-    );
+    expect(screen.getByRole('tooltip', {
+      name: "This is the shop's only owner. Promote another member to owner before changing this role.",
+    })).toBeVisible();
   });
 
   it('shows non-owners read-only roles with a permission note', () => {
@@ -78,6 +80,7 @@ describe('MembersClient', () => {
           joinedAt: '2026-08-01T00:00:00.000Z',
           expiresAt: null,
           isCurrentUser: true,
+          schedulable: false,
           userId: 'member-1',
           invitationId: null,
         }]}
@@ -88,5 +91,62 @@ describe('MembersClient', () => {
     expect(screen.getByText('Manager')).toBeVisible();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByText('Invite Member')).not.toBeInTheDocument();
+  });
+
+  it('shows an eligible member calendar state as a select', () => {
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: null,
+          role: 'manager',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: false,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Calendar' })).toBeVisible();
+    expect(screen.getByRole('tooltip', {
+      name: 'Controls whether this member appears on the calendar. Daily working status is managed from the calendar.',
+    })).toBeVisible();
+    expect(
+      screen.getByRole('combobox', { name: 'Pat calendar visibility' }),
+    ).toHaveTextContent('Hidden');
+  });
+
+  it('marks sales members as ineligible for scheduling', () => {
+    render(
+      <MembersClient
+        currentRole="owner"
+        shopId="shop-1"
+        rows={[{
+          id: 'member-1',
+          name: 'Pat',
+          email: null,
+          role: 'sales',
+          status: 'active',
+          avatar: 'P',
+          joinedAt: '2026-08-01T00:00:00.000Z',
+          expiresAt: null,
+          isCurrentUser: false,
+          schedulable: false,
+          userId: 'member-1',
+          invitationId: null,
+        }]}
+      />,
+    );
+
+    expect(screen.getByText('Not eligible')).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Pat calendar visibility' })).not.toBeInTheDocument();
   });
 });

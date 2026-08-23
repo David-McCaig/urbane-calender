@@ -17,20 +17,32 @@ export async function getMemberRows(
   ]);
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
   const memberUserIds = members.map((member) => member.user_id);
-  const profileMap = new Map<string, { display_name: string; avatar: string }>();
+  const profileMap = new Map<string, { id: string; display_name: string; avatar: string }>();
+  const schedulableProfileIds = new Set<string>();
 
   if (memberUserIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from('shop_profiles')
-      .select('user_id, display_name, avatar')
-      .eq('shop_id', shopId)
-      .in('user_id', memberUserIds);
+    const [{ data: profiles }, { data: mechanics }] = await Promise.all([
+      supabase
+        .from('shop_profiles')
+        .select('id, user_id, display_name, avatar')
+        .eq('shop_id', shopId)
+        .in('user_id', memberUserIds),
+      supabase
+        .from('mechanics')
+        .select('profile_id')
+        .eq('shop_id', shopId)
+        .eq('is_active', true),
+    ]);
     for (const profile of profiles || []) {
       if (profile.user_id) profileMap.set(profile.user_id, profile);
     }
+    for (const mechanic of mechanics || []) {
+      schedulableProfileIds.add(mechanic.profile_id);
+    }
   }
+
+  const { data: { user } } = await supabase.auth.getUser();
 
   return [
     ...members.map((member): MemberRow => {
@@ -45,6 +57,7 @@ export async function getMemberRows(
         joinedAt: member.created_at,
         expiresAt: null,
         isCurrentUser: member.user_id === user?.id,
+        schedulable: profile ? schedulableProfileIds.has(profile.id) : false,
         userId: member.user_id,
         invitationId: null,
       };
@@ -59,6 +72,7 @@ export async function getMemberRows(
       joinedAt: null,
       expiresAt: invitation.expires_at,
       isCurrentUser: false,
+      schedulable: false,
       userId: null,
       invitationId: invitation.id,
     })),

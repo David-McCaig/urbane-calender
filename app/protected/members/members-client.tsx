@@ -9,6 +9,7 @@ import {
   removeMember,
   createInvitation,
   deleteInvitation,
+  setMemberSchedulable,
 } from '@/lib/actions/membership';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,7 @@ import {
   UserPlus,
   Clock,
   Lock,
+  Info,
 } from 'lucide-react';
 import type { MembershipRole, MemberRow } from '@/lib/types/membership';
 
@@ -66,7 +68,7 @@ const ROLE_BADGE_VARIANT: Record<
   sales: 'outline',
 };
 
-const ROLE_OPTIONS: MembershipRole[] = ['sales', 'mechanic', 'manager', 'owner'];
+const ROLE_OPTIONS: MembershipRole[] = ['sales', 'mechanic', 'owner'];
 
 const STATUS_STYLES: Record<MemberRow['status'], { label: string; className: string }> = {
   active: { label: 'Active', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
@@ -93,6 +95,7 @@ export function MembersClient({
   // Role update state
   const [updatingUser, setUpdatingUser] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [updatingScheduleUser, setUpdatingScheduleUser] = useState<string | null>(null);
 
   const activeCount = rows.filter((r) => r.status === 'active').length;
   const pendingCount = rows.filter((r) => r.status === 'pending').length;
@@ -137,6 +140,20 @@ export function MembersClient({
       );
     } finally {
       setUpdatingUser(null);
+    }
+  };
+
+  const handleSchedulableChange = async (userId: string, schedulable: boolean) => {
+    setRoleError(null);
+    setUpdatingScheduleUser(userId);
+
+    try {
+      await setMemberSchedulable(userId, schedulable);
+      router.refresh();
+    } catch (err: unknown) {
+      setRoleError(getErrorMessage(err, 'Failed to update schedulable member'));
+    } finally {
+      setUpdatingScheduleUser(null);
     }
   };
 
@@ -244,7 +261,6 @@ export function MembersClient({
                     <SelectContent>
                       <SelectItem value="sales">Sales</SelectItem>
                       <SelectItem value="mechanic">Mechanic</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="owner">Owner</SelectItem>
                     </SelectContent>
                   </Select>
@@ -303,12 +319,32 @@ export function MembersClient({
 
       {/* Members Table */}
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="overflow-x-auto p-0">
           <table className="w-full">
             <thead>
               <tr className="border-b text-xs text-gray-500 uppercase tracking-wider">
                 <th className="text-left font-medium px-4 py-3">Name</th>
                 <th className="text-left font-medium px-4 py-3 w-[150px]">Role</th>
+                <th aria-label="Calendar" className="text-left font-medium px-4 py-3 w-[110px]">
+                  <span className="flex items-center gap-1">
+                    Calendar
+                    <span className="group relative normal-case">
+                      <button
+                        type="button"
+                        aria-label="About calendar visibility"
+                        className="flex text-muted-foreground"
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs font-normal tracking-normal text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Controls whether this member appears on the calendar. Daily working status is managed from the calendar.
+                      </span>
+                    </span>
+                  </span>
+                </th>
                 <th className="text-left font-medium px-4 py-3 w-[100px]">Status</th>
                 <th className="text-left font-medium px-4 py-3 w-[130px]">Joined</th>
                 <th className="text-right font-medium px-4 py-3 w-[60px]"></th>
@@ -317,7 +353,7 @@ export function MembersClient({
             <tbody className="divide-y">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-center text-gray-400 py-12">
+                  <td colSpan={6} className="text-center text-gray-400 py-12">
                     No members yet. Invite someone to get started.
                   </td>
                 </tr>
@@ -365,7 +401,7 @@ export function MembersClient({
                               disabled={updatingUser === row.userId}
                             >
                               <SelectTrigger className="h-7 w-[110px] text-xs">
-                                <SelectValue />
+                                <SelectValue>{ROLE_LABELS[row.role]}</SelectValue>
                               </SelectTrigger>
                               <SelectContent>
                                 {ROLE_OPTIONS.map((role) => (
@@ -405,6 +441,38 @@ export function MembersClient({
                             <Shield className="h-3 w-3 mr-1" />
                             {ROLE_LABELS[row.role]}
                           </Badge>
+                        )}
+                      </td>
+
+                      {/* Calendar visibility */}
+                      <td className="px-4 py-3">
+                        {row.status !== 'active' ? (
+                          <span className="text-xs text-muted-foreground">Pending</span>
+                        ) : row.role === 'sales' ? (
+                          <span className="text-xs text-muted-foreground">Not eligible</span>
+                        ) : isOwner ? (
+                          <Select
+                            value={row.schedulable ? 'shown' : 'hidden'}
+                            disabled={updatingScheduleUser === row.userId}
+                            onValueChange={(value) =>
+                              handleSchedulableChange(row.userId!, value === 'shown')
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label={`${row.name} calendar visibility`}
+                              className="h-7 w-[90px] text-xs"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="shown">Shown</SelectItem>
+                              <SelectItem value="hidden">Hidden</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {row.schedulable ? 'Shown' : 'Hidden'}
+                          </span>
                         )}
                       </td>
 

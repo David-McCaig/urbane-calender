@@ -37,13 +37,32 @@ describe("MechanicDayFilter", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /mechanics/i }));
+    await user.click(screen.getByRole("button", { name: /working this day/i }));
     await user.click(screen.getByRole("checkbox", { name: /one/i }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).toHaveBeenCalledWith([
       { mechanic_id: "one", is_working: false },
     ]);
+  });
+
+  it("explains that daily working status does not change calendar visibility", async () => {
+    const user = userEvent.setup();
+    render(
+      <MechanicDayFilter
+        mechanics={mechanics}
+        statuses={[]}
+        currentDate={new Date(2026, 7, 2)}
+        onSave={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /working this day/i }));
+
+    expect(screen.getByRole("heading", { name: "Mechanics working this day" })).toBeVisible();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Choose which mechanics are working on the selected day.",
+    );
   });
 
   it("merges realtime changes for untouched mechanics into the open editor", async () => {
@@ -58,7 +77,7 @@ describe("MechanicDayFilter", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /mechanics/i }));
+    await user.click(screen.getByRole("button", { name: /working this day/i }));
     await user.click(screen.getByRole("checkbox", { name: /one/i }));
     view.rerender(
       <MechanicDayFilter

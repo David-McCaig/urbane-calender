@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Users, X } from "lucide-react";
+import { Info, Loader2, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -103,11 +103,10 @@ export function MechanicDayFilter({
       <Button
         variant="outline"
         onClick={openEditor}
-        title="Select which mechanics are working this day"
-        className="bg-transparent"
+        className="border-[#1b214f]/20 bg-[#ebe7f2] text-[#1b214f] hover:bg-[#d8c8f2] hover:text-[#1b214f] dark:border-[#ebe7f2]/25 dark:bg-[#ebe7f2]/15 dark:text-[#ebe7f2] dark:hover:bg-[#ebe7f2]/25"
       >
         <Users />
-        Mechanics · {workingIds.size} working
+        Mechanics working this day · {workingIds.size}
       </Button>
 
       {isOpen ? (
@@ -120,9 +119,26 @@ export function MechanicDayFilter({
           <div className="w-full max-w-md rounded-lg border bg-white shadow-xl">
             <div className="flex items-start justify-between border-b p-5">
               <div>
-                <h2 id="working-mechanics-title" className="text-lg font-semibold">
-                  Working mechanics
-                </h2>
+                <div className="flex items-center gap-1.5">
+                  <h2 id="working-mechanics-title" className="text-lg font-semibold">
+                    Mechanics working this day
+                  </h2>
+                  <span className="group relative">
+                    <button
+                      type="button"
+                      aria-label="About mechanics working this day"
+                      className="flex text-muted-foreground"
+                    >
+                      <Info className="h-4 w-4" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-64 -translate-x-1/2 rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      Choose which mechanics are working on the selected day.
+                    </span>
+                  </span>
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {currentDate.toLocaleDateString("en-US", {
                     weekday: "long",
