@@ -59,7 +59,7 @@ describe("MechanicDayFilter", () => {
 
     await user.click(screen.getByRole("button", { name: /working this day/i }));
 
-    expect(screen.getByRole("heading", { name: "Working this day" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Mechanics working this day" })).toBeVisible();
     expect(screen.getByRole("tooltip")).toHaveTextContent(
       "Controls whether this member is working on the selected day. This does not change whether they appear on the calendar.",
     );

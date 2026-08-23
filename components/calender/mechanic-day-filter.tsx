@@ -106,7 +106,7 @@ export function MechanicDayFilter({
         className="bg-transparent"
       >
         <Users />
-        Working this day · {workingIds.size}
+        Mechanics working this day · {workingIds.size}
       </Button>
 
       {isOpen ? (
@@ -121,12 +121,12 @@ export function MechanicDayFilter({
               <div>
                 <div className="flex items-center gap-1.5">
                   <h2 id="working-mechanics-title" className="text-lg font-semibold">
-                    Working this day
+                    Mechanics working this day
                   </h2>
                   <span className="group relative">
                     <button
                       type="button"
-                      aria-label="About working this day"
+                      aria-label="About mechanics working this day"
                       className="flex text-muted-foreground"
                     >
                       <Info className="h-4 w-4" />
