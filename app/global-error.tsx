@@ -1,7 +1,9 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { Geist } from "next/font/google";
 import { XCircle } from "lucide-react";
+import { useEffect } from "react";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,7 +19,9 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  void error;
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
 
   return (
     <html lang="en">
