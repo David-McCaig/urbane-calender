@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Building2, Check, ChevronDown, Plus, Store } from 'lucide-react';
+import { Building2, Check, ChevronDown, Store } from 'lucide-react';
 
 export function ShopSwitcher() {
   const { activeShop, memberships, switchShop, isLoading } = useActiveShop();
@@ -62,13 +62,6 @@ export function ShopSwitcher() {
             )}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => (window.location.href = '/onboarding?create=1')}
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Create New Shop
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
