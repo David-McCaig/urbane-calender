@@ -32,9 +32,7 @@ export function FaqSection() {
           const open = openFaq === index;
           return (
             <article
-              className={`overflow-hidden rounded-[14px] shadow-[0_5px_14px_rgb(99_75_27/5%)] ${
-                open ? "bg-[#050505] text-white" : "bg-white"
-              }`}
+              className="overflow-hidden rounded-[14px] bg-white text-slate-800 shadow-[0_5px_14px_rgb(99_75_27/5%)]"
               key={faq.q}
             >
               <button
@@ -48,7 +46,7 @@ export function FaqSection() {
                 </span>
               </button>
               {open && (
-                <p className="-mt-[5px] mb-[19px] ml-5 mr-5 max-w-[390px] whitespace-pre-line text-[10px]">
+                <p className="-mt-[5px] mb-[19px] ml-5 mr-5 max-w-[390px] whitespace-pre-line text-xs">
                   {faq.a}
                 </p>
               )}

@@ -10,7 +10,7 @@ export function LandingPage() {
   return (
     <main
       id="top"
-      className="min-h-screen overflow-x-clip bg-[#faf6ea] font-[Arial,Helvetica,sans-serif] text-sm text-[#070707] [&_p]:leading-normal"
+      className="flow-root min-h-screen overflow-x-clip bg-[#faf6ea] font-[Arial,Helvetica,sans-serif] text-sm text-[#070707] [&_p]:leading-normal"
     >
       <Navbar />
       <HeroSection />
