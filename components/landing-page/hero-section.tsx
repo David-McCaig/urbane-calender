@@ -6,7 +6,7 @@ export function HeroSection() {
   return (
     <section
       id="about"
-      className="mx-auto -mt-[66px] min-h-[458px] w-[calc(100%-20px)] max-w-[1130px] rounded-[22px] bg-[radial-gradient(circle_at_78%_22%,rgb(255_255_255/58%),transparent_32%),linear-gradient(118deg,#efd9e7_0%,#f7e7ed_54%,#f9e5d6_100%)] pt-[66px] max-[760px]:min-h-0"
+      className="mx-auto mt-6 min-h-[458px] w-[calc(100%-20px)] max-w-[1130px] rounded-[22px] bg-[radial-gradient(circle_at_78%_22%,rgb(255_255_255/58%),transparent_32%),linear-gradient(118deg,#efd9e7_0%,#f7e7ed_54%,#f9e5d6_100%)] pt-[66px] max-[760px]:min-h-0"
     >
       <div className="mx-auto grid min-h-[420px] w-[min(990px,calc(100%-48px))] grid-cols-[310px_1fr] items-center gap-12 pt-9 max-[760px]:grid-cols-1 max-[760px]:gap-[30px] max-[760px]:py-[85px] max-[760px]:text-center">
         <div className="self-center">
