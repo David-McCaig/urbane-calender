@@ -50,6 +50,30 @@ CREATE TRIGGER update_priority_lists_updated_at
   BEFORE UPDATE ON public.priority_lists
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
+CREATE OR REPLACE FUNCTION private.enforce_priority_list_creator()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.created_by := auth.uid();
+  ELSE
+    NEW.created_by := OLD.created_by;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION private.enforce_priority_list_creator()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS enforce_priority_list_creator ON public.priority_lists;
+CREATE TRIGGER enforce_priority_list_creator
+  BEFORE INSERT OR UPDATE ON public.priority_lists
+  FOR EACH ROW EXECUTE FUNCTION private.enforce_priority_list_creator();
+
 ALTER TABLE public.priority_lists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.priority_list_items ENABLE ROW LEVEL SECURITY;
 

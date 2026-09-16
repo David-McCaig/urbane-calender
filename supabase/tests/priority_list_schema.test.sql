@@ -34,7 +34,7 @@ BEGIN
 END;
 $$;
 
-SELECT extensions.plan(34);
+SELECT extensions.plan(36);
 
 SELECT extensions.has_table('public', 'priority_lists', 'priority_lists exists');
 SELECT extensions.has_table('public', 'priority_list_items', 'priority_list_items exists');
@@ -132,6 +132,30 @@ SELECT extensions.is(
   'd1000000-0000-4000-8000-000000000001'::UUID,
   'created_by defaults to the authenticated user'
 );
+INSERT INTO public.priority_lists (id, shop_id, name, created_by)
+VALUES (
+  'a1000000-0000-4000-8000-000000000004',
+  'e1000000-0000-4000-8000-000000000001',
+  'Forged Creator Queue',
+  'd1000000-0000-4000-8000-000000000002'
+);
+SELECT extensions.is(
+  (SELECT created_by FROM public.priority_lists
+   WHERE id = 'a1000000-0000-4000-8000-000000000004'),
+  'd1000000-0000-4000-8000-000000000001'::UUID,
+  'editors cannot forge creator attribution on insert'
+);
+UPDATE public.priority_lists
+SET created_by = 'd1000000-0000-4000-8000-000000000002'
+WHERE id = 'a1000000-0000-4000-8000-000000000001';
+SELECT extensions.is(
+  (SELECT created_by FROM public.priority_lists
+   WHERE id = 'a1000000-0000-4000-8000-000000000001'),
+  'd1000000-0000-4000-8000-000000000001'::UUID,
+  'editors cannot change creator attribution'
+);
+DELETE FROM public.priority_lists
+WHERE id = 'a1000000-0000-4000-8000-000000000004';
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
