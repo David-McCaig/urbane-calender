@@ -17,4 +17,22 @@ describe("priorityLists", () => {
 
     expect(priorityLists.defaultValue).toBe(expected);
   });
+
+  it("defaults unknown production environments to disabled", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "production");
+
+    const { priorityLists } = await import("@/flags");
+
+    expect(priorityLists.defaultValue).toBe(false);
+  });
+
+  it("defaults local development to enabled", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "development");
+
+    const { priorityLists } = await import("@/flags");
+
+    expect(priorityLists.defaultValue).toBe(true);
+  });
 });
