@@ -104,3 +104,14 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
 - [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
 # urbane-calender
+
+# Feature flags
+
+`priority-lists` is a Boolean Vercel flag evaluated server-side before rendering
+the calendar. Configure Development and Preview to default on and Production to
+default off. The code fallback matches those defaults.
+
+Vercel supplies the `FLAGS` SDK key. Pull it into an ignored `.env.local` with
+`vercel env pull`; never commit its value. To release, enable `priority-lists` in
+Production from the Vercel dashboard. For an emergency rollback, disable the
+Production flag; no deployment is required.

@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { resolveActiveShop } from "@/lib/actions/membership";
 import Calendar from "@/components/calender/Calendar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { priorityLists } from "@/flags";
 
 export default async function ProtectedPage({
   searchParams,
@@ -25,6 +26,8 @@ export default async function ProtectedPage({
     redirect("/onboarding");
   }
 
+  const priorityListsEnabled = await priorityLists();
+
   return (
     <div className="w-full space-y-4">
       {error && (
@@ -36,7 +39,7 @@ export default async function ProtectedPage({
           </AlertDescription>
         </Alert>
       )}
-      <Calendar />
+      <Calendar priorityListsEnabled={priorityListsEnabled} />
     </div>
   );
 }
