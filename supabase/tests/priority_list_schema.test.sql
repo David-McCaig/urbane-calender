@@ -34,7 +34,7 @@ BEGIN
 END;
 $$;
 
-SELECT extensions.plan(36);
+SELECT extensions.plan(38);
 
 SELECT extensions.has_table('public', 'priority_lists', 'priority_lists exists');
 SELECT extensions.has_table('public', 'priority_list_items', 'priority_list_items exists');
@@ -73,9 +73,12 @@ SELECT extensions.ok(
   'priority_list_items is published to Realtime'
 );
 SELECT extensions.ok(
-  has_table_privilege('authenticated', 'public.priority_lists', 'SELECT,INSERT,UPDATE,DELETE')
+  has_table_privilege('authenticated', 'public.priority_lists', 'SELECT,INSERT,DELETE')
+  AND has_column_privilege('authenticated', 'public.priority_lists', 'name', 'UPDATE')
+  AND has_column_privilege('authenticated', 'public.priority_lists', 'description', 'UPDATE')
+  AND NOT has_column_privilege('authenticated', 'public.priority_lists', 'created_by', 'UPDATE')
   AND has_table_privilege('authenticated', 'public.priority_list_items', 'SELECT,INSERT,UPDATE,DELETE'),
-  'authenticated has CRUD grants'
+  'authenticated has required CRUD grants without creator updates'
 );
 SELECT extensions.ok(
   NOT has_table_privilege('authenticated', 'public.priority_lists', 'TRUNCATE')
@@ -105,7 +108,9 @@ INSERT INTO auth.users (
   ('d1000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000',
    'priority-sales@test.local', 'authenticated', 'authenticated', '{}', '{}', NOW(), NOW()),
   ('d1000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000',
-   'priority-mechanic@test.local', 'authenticated', 'authenticated', '{}', '{}', NOW(), NOW());
+   'priority-mechanic@test.local', 'authenticated', 'authenticated', '{}', '{}', NOW(), NOW()),
+  ('d1000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000',
+   'priority-deleted@test.local', 'authenticated', 'authenticated', '{}', '{}', NOW(), NOW());
 INSERT INTO public.shops (id, name) VALUES
   ('e1000000-0000-4000-8000-000000000001', 'Priority test shop'),
   ('e1000000-0000-4000-8000-000000000009', 'Other test shop');
@@ -114,7 +119,8 @@ INSERT INTO public.user_shop_memberships (user_id, shop_id, role) VALUES
   ('d1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'manager'),
   ('d1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000001', 'sales'),
   ('d1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000001', 'mechanic'),
-  ('d1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000009', 'owner');
+  ('d1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000009', 'owner'),
+  ('d1000000-0000-4000-8000-000000000005', 'e1000000-0000-4000-8000-000000000001', 'manager');
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.authenticate(
@@ -145,14 +151,13 @@ SELECT extensions.is(
   'd1000000-0000-4000-8000-000000000001'::UUID,
   'editors cannot forge creator attribution on insert'
 );
-UPDATE public.priority_lists
-SET created_by = 'd1000000-0000-4000-8000-000000000002'
-WHERE id = 'a1000000-0000-4000-8000-000000000001';
-SELECT extensions.is(
-  (SELECT created_by FROM public.priority_lists
-   WHERE id = 'a1000000-0000-4000-8000-000000000001'),
-  'd1000000-0000-4000-8000-000000000001'::UUID,
-  'editors cannot change creator attribution'
+SELECT extensions.throws_ok(
+  $$UPDATE public.priority_lists
+    SET created_by = 'd1000000-0000-4000-8000-000000000002'
+    WHERE id = 'a1000000-0000-4000-8000-000000000001'$$,
+  '42501',
+  'permission denied for table priority_lists',
+  'editors cannot update creator attribution'
 );
 DELETE FROM public.priority_lists
 WHERE id = 'a1000000-0000-4000-8000-000000000004';
@@ -168,6 +173,28 @@ SELECT extensions.lives_ok(
     VALUES ('a1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'Manager Queue')$$,
   'manager can create a queue'
 );
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.authenticate(
+  'd1000000-0000-4000-8000-000000000005',
+  'e1000000-0000-4000-8000-000000000001'
+);
+INSERT INTO public.priority_lists (id, shop_id, name)
+VALUES ('a1000000-0000-4000-8000-000000000005', 'e1000000-0000-4000-8000-000000000001', 'Deleted Creator Queue');
+RESET ROLE;
+SELECT extensions.lives_ok(
+  $$DELETE FROM auth.users WHERE id = 'd1000000-0000-4000-8000-000000000005'$$,
+  'creator deletion succeeds'
+);
+SELECT extensions.is(
+  (SELECT created_by FROM public.priority_lists
+   WHERE id = 'a1000000-0000-4000-8000-000000000005'),
+  NULL::UUID,
+  'deleting a creator clears queue attribution'
+);
+DELETE FROM public.priority_lists
+WHERE id = 'a1000000-0000-4000-8000-000000000005';
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;

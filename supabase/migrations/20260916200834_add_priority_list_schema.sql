@@ -56,12 +56,7 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF TG_OP = 'INSERT' THEN
-    NEW.created_by := auth.uid();
-  ELSE
-    NEW.created_by := OLD.created_by;
-  END IF;
-
+  NEW.created_by := auth.uid();
   RETURN NEW;
 END;
 $$;
@@ -71,7 +66,7 @@ REVOKE ALL ON FUNCTION private.enforce_priority_list_creator()
 
 DROP TRIGGER IF EXISTS enforce_priority_list_creator ON public.priority_lists;
 CREATE TRIGGER enforce_priority_list_creator
-  BEFORE INSERT OR UPDATE ON public.priority_lists
+  BEFORE INSERT ON public.priority_lists
   FOR EACH ROW EXECUTE FUNCTION private.enforce_priority_list_creator();
 
 ALTER TABLE public.priority_lists ENABLE ROW LEVEL SECURITY;
@@ -147,8 +142,9 @@ CREATE POLICY "Editors can delete priority list items" ON public.priority_list_i
 -- explicitly: TRUNCATE bypasses RLS and must never be available to API users.
 REVOKE ALL ON public.priority_lists, public.priority_list_items
   FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.priority_lists, public.priority_list_items
-  TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.priority_lists TO authenticated;
+GRANT UPDATE (name, description) ON public.priority_lists TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.priority_list_items TO authenticated;
 GRANT ALL ON public.priority_lists, public.priority_list_items TO service_role;
 
 ALTER TABLE public.priority_lists REPLICA IDENTITY FULL;
