@@ -34,6 +34,9 @@ BEGIN
 END;
 $$;
 
+GRANT EXECUTE ON FUNCTION pg_temp.authenticate(UUID, UUID)
+  TO authenticated;
+
 SELECT extensions.plan(38);
 
 SELECT extensions.has_table('public', 'priority_lists', 'priority_lists exists');
