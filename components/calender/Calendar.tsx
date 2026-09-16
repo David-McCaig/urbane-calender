@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { AlertCircle, ClipboardList, PanelRightOpen } from "lucide-react";
 import {
   type CollisionDetection,
@@ -39,7 +40,13 @@ const alignOverlayTopToPointer: Modifier = ({
   };
 };
 
-export default function Calendar() {
+interface CalendarProps {
+  priorityListsEnabled: boolean;
+}
+
+export default function Calendar({
+  priorityListsEnabled,
+}: CalendarProps) {
   const { activeShop, role, isLoading: shopLoading } = useActiveShop();
   const canEdit = canEditCalendar(role);
 
@@ -114,12 +121,12 @@ export default function Calendar() {
           <p className="text-gray-600 mb-4">
             You need to create or join a shop before you can use the calendar.
           </p>
-          <a
+          <Link
             href="/onboarding"
             className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             Set Up Your Shop
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -132,7 +139,10 @@ export default function Calendar() {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="h-[calc(100vh-3.5rem)] bg-gray-50 flex">
+      <div
+        className="h-[calc(100vh-3.5rem)] bg-gray-50 flex"
+        data-priority-lists-enabled={priorityListsEnabled}
+      >
         <CalendarGrid
           canEdit={canEdit}
           calendarHours={DEFAULT_CALENDAR_HOURS}
