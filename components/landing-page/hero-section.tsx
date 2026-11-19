@@ -25,7 +25,7 @@ export function HeroSection() {
           className="mx-auto mt-7 max-w-4xl text-[clamp(2.7rem,6vw,5.1rem)] font-medium leading-[1.06] tracking-[-0.055em]"
         >
           A smoother day.
-          <br />A <span className="text-chart-2">better-running</span> workshop.
+          <br />A <span className="text-chart-2">better running</span> workshop.
         </h1>
         <p
           data-hero-reveal="copy"
