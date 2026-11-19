@@ -100,7 +100,6 @@ export function SignUpForm({
                 <Input
                   id="display-name"
                   type="text"
-                  placeholder="David McCaig"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                 />

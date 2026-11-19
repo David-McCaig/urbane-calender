@@ -35,7 +35,7 @@ export function Navbar({
         <Link
           href="/protected"
           aria-label="Cycle Works calendar"
-          className="shrink-0"
+          className="flex shrink-0 items-center"
         >
           <CycleWorksLogo markOnly className="text-sm lg:hidden" />
           <CycleWorksLogo className="hidden text-base lg:inline-flex" />
