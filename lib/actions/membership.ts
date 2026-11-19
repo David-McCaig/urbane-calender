@@ -352,7 +352,7 @@ export async function createInvitation(
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
     await resend.emails.send({
-      from: 'Urbane Calendar <urbanecalendar@mortle.me>',
+      from: 'Cycle Works <urbanecalendar@mortle.me>',
       to: email.toLowerCase().trim(),
       subject: "You're invited to join a shop",
       text: `You've been invited to join a shop!

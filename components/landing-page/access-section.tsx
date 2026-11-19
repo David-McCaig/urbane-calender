@@ -1,21 +1,44 @@
-import { EmailForm } from "./email-form";
-import { pageWidth, serif } from "./styles";
+import Link from "next/link";
+import { ArrowUpRight, Bike } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  pageWidth,
+  heading,
+  sectionLabel,
+} from "@/components/landing-page/styles";
 
 export function AccessSection() {
   return (
     <section
       id="access"
-      className={`${pageWidth} mt-[78px] rounded-[18px] bg-[linear-gradient(118deg,#efd9e7,#f9e5d6)] px-5 pb-11 pt-[51px] text-center`}
+      className={`${pageWidth} mb-6 grid items-center gap-8 overflow-hidden rounded-3xl bg-muted px-7 py-14 md:grid-cols-[1.5fr_1fr] md:px-14 md:py-16`}
     >
-      <h2 className={`mb-2 text-[25px] leading-[1.1] ${serif}`}>
-        Build a calmer,
-        <br />
-        <em className="font-inherit">more productive workshop.</em>
-      </h2>
-      <p className="mb-[22px] text-[11px]">
-        Start organizing your service day in minutes.
-      </p>
-      <EmailForm className="mx-auto" />
+      <div>
+        <span className={sectionLabel}>Let’s get to work</span>
+        <h2 className={`${heading} mt-5 max-w-xl`}>
+          A calmer workshop
+          <br />
+          starts here.
+        </h2>
+        <p className="mt-5 text-muted-foreground">
+          Bring your team, your work orders, and your day together.
+        </p>
+        <Button asChild size="lg" className="mt-7 rounded-full px-7">
+          <Link href="/auth/sign-up">
+            Set up your shop <ArrowUpRight size={16} />
+          </Link>
+        </Button>
+      </div>
+      <div
+        aria-hidden="true"
+        className="relative mx-auto grid size-52 place-items-center rounded-full border border-chart-2/30 bg-background md:size-64"
+      >
+        <div className="absolute inset-5 rounded-full border border-chart-2/20" />
+        <Bike size={110} strokeWidth={1} className="text-chart-2" />
+        <span className="absolute -bottom-1 rounded-full border bg-card px-5 py-2 text-xs">
+          Ready for a better workday.
+        </span>
+      </div>
     </section>
   );
 }

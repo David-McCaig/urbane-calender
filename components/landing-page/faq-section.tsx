@@ -1,58 +1,38 @@
-"use client";
-
-import { useState } from "react";
-import { ArrowUp, ChevronDown, Heart } from "lucide-react";
-import { faqs } from "./content";
-import { pageWidth, serif } from "./styles";
+import { Plus } from "lucide-react";
+import { faqs } from "@/components/landing-page/content";
+import {
+  pageWidth,
+  sectionLabel,
+  heading,
+} from "@/components/landing-page/styles";
 
 export function FaqSection() {
-  const [openFaq, setOpenFaq] = useState(0);
-
   return (
-    <section
-      id="faq"
-      className={`${pageWidth} grid grid-cols-[280px_1fr] gap-[85px] pt-[78px] max-[760px]:grid-cols-1 max-[760px]:gap-[30px]`}
-    >
-      <div className="max-[760px]:text-center">
-        <span className="inline-flex items-center gap-2 text-[11px]">
-          <Heart className="text-[#ff9262]" size={14} fill="currentColor" /> FAQ
-        </span>
-        <h2 className={`mb-4 mt-[13px] text-[29px] leading-[.95] ${serif}`}>
-          We’ve got
+    <section id="faq" className={`${pageWidth} pb-24 md:pb-36`}>
+      <div className="mb-12 text-center">
+        <span className={sectionLabel}>A few things to know</span>
+        <h2 className={`${heading} mt-5`}>
+          Good questions.
           <br />
-          the <em className="font-inherit">answers</em>
+          Straightforward answers.
         </h2>
-        <p className="max-w-[220px] text-[11px] max-[760px]:mx-auto">
-          Everything you need to know before bringing your workshop schedule
-          into Urbane.
-        </p>
       </div>
-      <div className="flex flex-col gap-[9px]">
-        {faqs.map((faq, index) => {
-          const open = openFaq === index;
-          return (
-            <article
-              className="overflow-hidden rounded-[14px] bg-white text-slate-800 shadow-[0_5px_14px_rgb(99_75_27/5%)]"
-              key={faq.q}
-            >
-              <button
-                className={`flex w-full cursor-pointer items-center justify-between border-0 bg-transparent px-5 py-4 text-left text-[15px] font-semibold text-inherit ${serif}`}
-                onClick={() => setOpenFaq(open ? -1 : index)}
-                aria-expanded={open}
-              >
-                <span>{faq.q}</span>
-                <span className="box-content flex-none rounded-full bg-[#f8f8f8] p-0.5 text-[#111]">
-                  {open ? <ArrowUp size={14} /> : <ChevronDown size={14} />}
-                </span>
-              </button>
-              {open && (
-                <p className="-mt-[5px] mb-[19px] ml-5 mr-5 max-w-[390px] whitespace-pre-line text-xs">
-                  {faq.a}
-                </p>
-              )}
-            </article>
-          );
-        })}
+      <div className="mx-auto max-w-3xl">
+        {faqs.map((faq) => (
+          <details key={faq.q} className="group border-b py-1">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-base font-medium [&::-webkit-details-marker]:hidden">
+              {faq.q}
+              <Plus
+                size={18}
+                className="shrink-0 transition-transform group-open:rotate-45"
+                aria-hidden="true"
+              />
+            </summary>
+            <p className="max-w-2xl pb-6 text-sm leading-relaxed text-muted-foreground">
+              {faq.a}
+            </p>
+          </details>
+        ))}
       </div>
     </section>
   );

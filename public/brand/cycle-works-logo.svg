@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 80" role="img" aria-labelledby="title">
+  <title id="title">Cycle Works</title>
+  <g transform="translate(0 4)" fill="none" stroke="hsl(var(--chart-2, 173 58% 39%))" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 16a27 27 0 1 0 0 40"/>
+    <path d="M70 16a27 27 0 1 1 37 40L94 42 81 56 68 40"/>
+  </g>
+  <text x="140" y="53" fill="hsl(var(--foreground, 0 0% 3.9%))" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="600" letter-spacing="-1.5">Cycle Works</text>
+</svg>
