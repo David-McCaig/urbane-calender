@@ -7,6 +7,21 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://8ab1a1fea15c175129d2adaeb95c444c@o4509641796681728.ingest.us.sentry.io/4511963367800832",
 
+  beforeSend(event) {
+    const isDevToolsBridgeError = event.exception?.values?.some(
+      (exception) =>
+        exception.value ===
+          "Cannot send a message through a Bridge that has been shut down." &&
+        exception.stacktrace?.frames?.some((frame) =>
+          /(?:^|\/)react_devtools_backend_compact\.js(?:[?#]|$)/.test(
+            frame.filename ?? "",
+          ),
+        ),
+    );
+
+    return isDevToolsBridgeError ? null : event;
+  },
+
   // Add optional integrations for additional features
   integrations: [Sentry.replayIntegration()],
 
