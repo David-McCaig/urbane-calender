@@ -1,49 +1,79 @@
-import Image from "next/image";
-import { Heart } from "lucide-react";
-import { features } from "./content";
-import { pageWidth, serif } from "./styles";
+import { CalendarDays, Clock3, MousePointer2, Users } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  pageWidth,
+  sectionLabel,
+  heading,
+} from "@/components/landing-page/styles";
 
+const benefits = [
+  {
+    icon: CalendarDays,
+    title: "The whole day, in view.",
+    copy: "See repairs by mechanic, time, and duration. Know what’s booked and where the next job fits.",
+    color: "bg-chart-2/15 text-chart-2",
+  },
+  {
+    icon: MousePointer2,
+    title: "A change of plans? Just drag.",
+    copy: "Move a repair to another time or mechanic as the day changes. Keep the schedule moving with the shop.",
+    color: "bg-chart-4/20 text-foreground",
+  },
+  {
+    icon: Users,
+    title: "One team. One schedule.",
+    copy: "Give the front desk and workshop a shared view, with schedule changes updating in real time.",
+    color: "bg-chart-1/15 text-chart-1",
+  },
+];
 export function FeaturesSection() {
   return (
-    <section id="categories" className={`${pageWidth} pt-[77px]`}>
-      <div className="mx-auto mb-[30px] max-w-[520px] text-center">
-        <span className="inline-flex items-center gap-2 text-[11px]">
-          <Heart className="text-[#ff9262]" size={14} fill="currentColor" /> How
-          it works
-        </span>
-        <h2 className={`my-2.5 mb-3.5 text-[29px] leading-none ${serif}`}>
-          From work order to <em className="font-inherit">workday</em>
-        </h2>
-        <p className="m-0 text-[11px]">
-          Bring service work into one visual schedule so your front desk,
-          mechanics, and customers always know what comes next.
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-        {features.map((feature) => (
-          <article
-            className="min-h-[320px] rounded-3xl bg-white px-[34px] pb-5 pt-[22px] text-center"
-            key={feature.title}
-          >
-            {feature.image ? (
-              <Image
-                className={`h-[185px] w-full rounded-[13px] object-cover shadow-[0_10px_24px_rgb(32_29_19/10%)] ${feature.imagePosition}`}
-                src={feature.image}
-                alt=""
-                width={600}
-                height={360}
-              />
-            ) : feature.icon ? (
-              <div className="grid h-[185px] w-full place-items-center rounded-[13px] bg-[radial-gradient(circle_at_center,rgb(255_141_78/33%),transparent_36%),#f7e7ed] text-[#171717]">
-                <feature.icon size={56} strokeWidth={1.35} />
-              </div>
-            ) : null}
-            <h3 className={`mb-2.5 mt-0.5 text-[15px] ${serif}`}>
-              {feature.title}
+    <section id="features" className={`${pageWidth} py-24 md:py-36`}>
+      <h2 className={`${heading} mx-auto max-w-3xl text-center`}>
+        Good days start with
+        <br />a <span className="text-muted-foreground">clear plan.</span>
+      </h2>
+      <div className="mt-14 grid gap-5 md:mt-20 md:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-col justify-between rounded-3xl bg-muted p-8 md:row-span-2 lg:row-span-1">
+          <span className={sectionLabel}>The workshop, simplified</span>
+          <div className="my-8">
+            <Clock3 className="mb-6 size-12 text-chart-2" strokeWidth={1.25} />
+            <h3 className="text-3xl font-medium leading-tight tracking-tight">
+              Less coordinating.
+              <br />
+              More repairing.
             </h3>
-            <p className="mx-auto max-w-[310px] text-[11px]">{feature.copy}</p>
-          </article>
-        ))}
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              Make room for the work you do best, with a service calendar built
+              around how a bike shop actually runs.
+            </p>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            From the first check-in to the last repair.
+          </span>
+        </div>
+        <div className="grid gap-5 lg:col-span-2 lg:grid-cols-2">
+          {benefits.map(({ icon: Icon, ...b }, i) => (
+            <Card
+              key={b.title}
+              className={`rounded-3xl border-0 shadow-none ${i === 2 ? "bg-primary text-primary-foreground lg:col-span-2" : "bg-muted/50"}`}
+            >
+              <CardContent className="p-7">
+                <span className={`mb-8 inline-flex rounded-xl p-3 ${b.color}`}>
+                  <Icon size={22} />
+                </span>
+                <h3 className="text-2xl font-medium tracking-tight">
+                  {b.title}
+                </h3>
+                <p
+                  className={`mt-4 max-w-lg text-sm leading-relaxed ${i === 2 ? "text-primary-foreground/75" : "text-muted-foreground"}`}
+                >
+                  {b.copy}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     </section>
   );

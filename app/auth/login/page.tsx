@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { CycleWorksLogo } from "@/components/cycle-works-logo";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/login-form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +41,13 @@ export default async function Page({
   return (
     <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
+        <Link
+          href="/"
+          aria-label="Cycle Works home"
+          className="mb-8 flex justify-center"
+        >
+          <CycleWorksLogo className="text-2xl" />
+        </Link>
         <Suspense fallback={<LoginFormSkeleton />}>
           <LoginForm initialEmail={invitation?.email} />
         </Suspense>

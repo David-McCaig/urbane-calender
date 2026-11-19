@@ -6,8 +6,9 @@ import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/icon.svg" },
   metadataBase: new URL(getSiteUrl()),
-  title: "Urbane Calendar — Service scheduling for bike shops",
+  title: "Cycle Works — Service scheduling for bike shops",
   description:
     "Turn Lightspeed Retail work orders into a clear service schedule for your entire workshop.",
 };

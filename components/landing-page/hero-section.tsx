@@ -1,42 +1,102 @@
-import Image from "next/image";
-import { EmailForm } from "./email-form";
-import { serif } from "./styles";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Bike,
+  CalendarDays,
+  ClipboardList,
+  Clock3,
+  Users,
+  Wrench,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SchedulePreview } from "@/components/landing-page/schedule-preview";
+import { pageWidth, sectionLabel } from "@/components/landing-page/styles";
 
 export function HeroSection() {
   return (
-    <section
-      id="about"
-      className="mx-auto mt-6 min-h-[458px] w-[calc(100%-20px)] max-w-[1130px] rounded-[22px] bg-[radial-gradient(circle_at_78%_22%,rgb(255_255_255/58%),transparent_32%),linear-gradient(118deg,#efd9e7_0%,#f7e7ed_54%,#f9e5d6_100%)] pt-[66px] max-[760px]:min-h-0"
-    >
-      <div className="mx-auto grid min-h-[420px] w-[min(990px,calc(100%-48px))] grid-cols-[310px_1fr] items-center gap-12 pt-9 max-[760px]:grid-cols-1 max-[760px]:gap-[30px] max-[760px]:py-[85px] max-[760px]:text-center">
-        <div className="self-center">
-          <span className="mb-[13px] block text-[10px] font-bold uppercase tracking-[.08em] text-[#655d28]">
-            Service scheduling for modern bike shops
-          </span>
-          <h1
-            className={`mb-4 text-[40px] leading-none tracking-[-1.5px] max-[480px]:text-[34px] ${serif}`}
+    <section className="landing-grid relative pt-12 text-center md:pt-16">
+      <div className={`${pageWidth} relative`}>
+        <span data-hero-reveal="label" className={sectionLabel}>
+          Built for the bicycle workshop
+        </span>
+        <h1
+          data-hero-reveal="title"
+          className="mx-auto mt-7 max-w-4xl text-[clamp(2.7rem,6vw,5.1rem)] font-medium leading-[1.06] tracking-[-0.055em]"
+        >
+          A smoother day.
+          <br />A <span className="text-chart-2">better-running</span> workshop.
+        </h1>
+        <p
+          data-hero-reveal="copy"
+          className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg"
+        >
+          Turn Lightspeed work orders into a clear, shared schedule. Less
+          juggling at the service desk. More bikes back on the road.
+        </p>
+        <div
+          data-hero-reveal="actions"
+          className="mt-8 flex flex-wrap justify-center gap-3"
+        >
+          <Button asChild size="lg" className="rounded-full px-7">
+            <Link href="/auth/sign-up">
+              Set up your shop <ArrowUpRight size={16} />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="rounded-full px-7"
           >
-            Your workshop,
-            <br />
-            <em className="font-inherit">running on time.</em>{" "}
-            <span className="ml-1 inline-grid size-[30px] translate-y-[-5px] place-items-center rounded-full bg-gradient-to-br from-[#ffb36d] to-[#ff7552] font-[Arial,sans-serif] text-base text-white shadow-[0_0_0_5px_rgb(255_255_255/20%)]">
-              ✦
-            </span>
-          </h1>
-          <p className="mb-4 max-w-[315px] text-xs max-[760px]:mx-auto">
-            Turn Lightspeed work orders into a clear, shared service schedule.
-            Assign repairs, balance mechanic workloads, and keep every job moving.
-          </p>
-          <EmailForm className="max-[760px]:mx-auto" />
+            <a href="#how-it-works">
+              See how it works <ArrowDown size={15} />
+            </a>
+          </Button>
         </div>
-        <div className="rotate-[1.2deg] overflow-hidden rounded-[18px] border-[7px] border-white/70 bg-white shadow-[0_22px_40px_rgb(66_56_12/20%)] max-[760px]:mx-auto max-[760px]:w-[min(620px,100%)] max-[760px]:rotate-0">
-          <Image
-            className="block h-auto w-full"
-            src="/zoe-assets/calendar-product.png"
-            alt="Service calendar showing scheduled work across a team"
-            width={1110}
-            height={673}
-            priority
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] left-[8%] top-0 -rotate-6 text-chart-2"
+        >
+          <Bike />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] right-[8%] top-0 rotate-6 text-chart-1"
+        >
+          <Wrench />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] right-0 top-36 -rotate-6 text-chart-4"
+        >
+          <CalendarDays />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] max-[1099px]:hidden left-0 top-36 rotate-6 text-chart-3"
+        >
+          <ClipboardList />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] max-[1099px]:hidden left-[8%] top-72 -rotate-6 text-chart-2"
+        >
+          <Users />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute hidden size-14 place-items-center rounded-[17px] border border-border/50 bg-card shadow-[0_8px_24px_hsl(var(--foreground)/0.06)] md:grid [&_svg]:size-7 [&_svg]:stroke-[1.5] max-[1099px]:hidden right-[8%] top-72 rotate-6 text-chart-1"
+        >
+          <Clock3 />
+        </div>
+        <div data-hero-reveal="preview" className="mt-14">
+          <div className="laptop-frame rounded-t-[18px] bg-primary px-1.5 pt-1.5 md:rounded-t-[25px] md:px-3 md:pt-3 mx-auto max-w-5xl">
+            <SchedulePreview />
+          </div>
+          <div
+            aria-hidden="true"
+            className="laptop-base mx-auto max-w-[1080px]"
           />
         </div>
       </div>
