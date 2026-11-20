@@ -67,7 +67,7 @@ export function OnboardingStepper({
                       </span>
                       <span
                         className={cn(
-                          "text-xs font-medium md:text-sm",
+                          "text-center text-xs font-medium md:text-sm",
                           current ? "text-foreground" : "text-muted-foreground",
                         )}
                       >
