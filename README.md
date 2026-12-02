@@ -1,117 +1,119 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Cycle Works
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+Cycle Works is a scheduling app for bicycle repair shops. It connects to Lightspeed Retail to bring work orders into a shared calendar, helping the front desk and workshop plan repairs around the mechanics working that day.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+**[Visit Cycle Works](https://urbane-calender.vercel.app/)**
+
+## Why I built it
+
+Before working in tech, I co-owned a bike shop. The workshop software I used could track work orders, but it was missing a way to schedule those repairs into each mechanic’s day. Knowing what needed fixing was only part of the problem: we also needed to know who had time to do it and where it fit alongside the rest of the day’s work.
+
+After my contract at AgencyAnalytics wrapped up, I built Cycle Works to fill that gap. It brings work orders into a calendar where staff can assign repairs to mechanics, plan their day, and adjust the schedule as things change.
+
+A shop in Toronto is using Cycle Works now. Working with them has been my favourite part of the project: seeing how the app fits into their day and hearing where they still get stuck helps me decide what to build next.
 
 ## Features
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Middleware
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+- **Drag-and-drop scheduling:** Assign repairs to mechanics and move them as plans change.
+- **Shared calendar:** See jobs by mechanic, time, and duration, with schedule changes updating in real time.
+- **Unscheduled work:** Keep waiting repairs visible until there is room in the schedule.
+- **Lightspeed integration:** Connect a shop's Lightspeed Retail account through OAuth and import work orders.
+- **Multiple shops, one login:** Switch between shops with a separate role for each membership.
+- **Team management:** Invite staff by email and manage shop memberships and roles.
 
-## Demo
+## Tech stack
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+| Area | Tools |
+| --- | --- |
+| Application | Next.js 16 App Router, React 19, TypeScript |
+| UI | Tailwind CSS, shadcn/ui, Radix UI, Lucide icons |
+| Scheduling interactions | dnd-kit |
+| Database | PostgreSQL through Supabase, row-level security |
+| Authentication and live updates | Supabase Auth, `@supabase/ssr`, Supabase Realtime |
+| Integrations | Lightspeed Retail API, Resend |
+| Testing | Vitest, React Testing Library |
+| Deployment and monitoring | Vercel, Sentry |
 
-## Deploy to Vercel
+## Technical decisions and lessons learned
 
-Vercel deployment will guide you through creating a Supabase account and project.
+### Shop memberships and data isolation
 
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
+I wanted more hands-on experience with PostgreSQL, so I designed the database to support multiple shops. A person can manage one shop and work as a mechanic at another using the same login. Their role belongs to their shop membership rather than their user account.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
+PostgreSQL row-level security controls access to shop data, including work orders and schedules. The app uses the active shop to select the working context, with membership and role checks enforcing access at the database level.
 
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
+### A shared schedule
 
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
+The calendar uses Supabase Realtime subscriptions so schedule changes reach other people working in the same shop. Collaborative scheduling mutations live in the client database layer, while auth-critical operations such as invitations and membership changes go through Server Actions. Reusable server-side reads live in a separate data layer.
 
-## Clone and run locally
+### Building with AI
 
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
+I built a lightweight AI harness around the coding agent to help it stay on track as the project grew. It combines repository instructions, architecture rules, and focused skills that describe how to approach recurring tasks.
 
-2. Create a Next.js app using the Supabase Starter template npx command
+The repository instructions explain the app and its core conventions. More detailed rules cover decisions such as where database reads and mutations belong, how shop isolation works, and how to test changes. Skills provide repeatable workflows for tasks such as switching development environments and preparing pull requests.
 
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
+This gives the agent a written reference for the decisions I have already made, so I do not have to explain them again in every session. It helps keep changes aligned with the existing architecture and reduces the chance of the agent introducing a different pattern for the same problem. I still review the changes and use tests to check the result.
 
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
+### Learning from a working shop
 
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
+Using the app in a real workshop gives me feedback that I would miss building alone. The next useful change comes from watching how staff schedule repairs and listening to what slows them down.
 
-3. Use `cd` to change into the app's directory
+## Run locally
 
-   ```bash
-   cd with-supabase-app
-   ```
+You'll need Node.js with npm. Running the database locally also requires Docker and the Supabase CLI.
 
-4. Rename `.env.example` to `.env.local` and update the following:
+```bash
+git clone git@github.com:David-McCaig/urbane-calender.git
+cd urbane-calender
+npm install
+cp .env.example .env.local
+```
 
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=[INSERT SUPABASE PROJECT API ANON KEY]
-   ```
+The repository retains its original name, `urbane-calender`; the app is called Cycle Works.
 
-   Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+### Environment variables
 
-5. You can now run the Next.js local development server:
+Use [.env.example](.env.example) as the reference for configuration.
 
-   ```bash
-   npm run dev
-   ```
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Public app origin, without a trailing slash |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY` | Supabase public client key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key for bootstrap operations |
+| `RESEND_API_KEY` | Invitation emails through Resend |
+| `LIGHTSPEED_CLIENT_ID` | Lightspeed OAuth application ID |
+| `LIGHTSPEED_CLIENT_SECRET` | Server-only Lightspeed OAuth secret |
+| `SENTRY_AUTH_TOKEN` | Sentry build and release tooling |
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+Keep secrets in the ignored environment files. The service-role key and Lightspeed client secret must stay server-side.
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+### Local database
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+With Docker running:
 
-## Feedback and issues
+```bash
+npm run env:local
+npm run dev
+```
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+`env:local` starts local Supabase if needed and writes its connection settings to `.env.development.local`. Those settings override `.env.local` during development. Local Supabase applies the repository's migrations and seed data on initial startup.
 
-## More Supabase examples
+The development script enables HTTPS. Open [https://localhost:3000](https://localhost:3000), or the address printed by Next.js. When testing authentication or Lightspeed OAuth locally, configure the relevant redirect URLs for that origin; the Lightspeed callback is `/auth/callback`.
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
-# urbane-calender
+To use a hosted Supabase project instead, fill in its connection settings in `.env.local`, apply the migrations to your intended project, and remove the local override with `npm run env:prod`. Restart the development server after switching environments.
 
-# Feature flags
+### Commands
 
-`priority-lists` is a Boolean Vercel flag evaluated server-side before rendering
-the calendar. Configure Development and Preview to default on and Production to
-default off. The code fallback matches those defaults.
-
-Vercel supplies the `FLAGS` SDK key. Pull it into an ignored `.env.local` with
-`vercel env pull`; never commit its value. To release, enable `priority-lists` in
-Production from the Vercel dashboard. For an emergency rollback, disable the
-Production flag; no deployment is required.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server with Turbopack and HTTPS |
+| `npm run build` | Create a production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run env:local` | Start/select local Supabase and write local overrides |
+| `npm run env:prod` | Remove local overrides and use `.env.local` |
+| `npm run db:reset` | Recreate the local database, apply migrations, and load seed data; deletes existing local data |
+| `npm run db:push` | Apply migrations to the linked Supabase project |
